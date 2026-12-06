@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="課堂三合一">
+    <title>獎罰記錄 | 課堂三合一</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#1e3a8a',    // 深藍主色
+                            teal: '#0d9488',    // 湖水綠輔助色
+                            bg: '#f1f5f9',      // 護眼淺灰白背景
+                            card: '#ffffff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="../app.css">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- 頂部導航欄：級別 (S1-S6)、班別切換與系統管理 -->
+    <header class="bg-brand-navy text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- 左側：App 標題與級別切換器 -->
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-wide">
+                    <div class="w-9 h-9 rounded-xl bg-teal-500 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-chalkboard-user text-white"></i>
+                    </div>
+                    <span class="hidden sm:inline">課堂三合一</span>
+                </div>
+
+                <!-- S1 - S6 級別按鈕列 -->
+                <div id="form-selector" class="flex bg-blue-950/70 p-1 rounded-xl border border-blue-800 overflow-x-auto">
+                    <!-- JS 動態生成中一至中六按鈕 -->
+                </div>
+            </div>
+
+            <!-- 中間：班別選擇器 -->
+            <div class="flex items-center gap-2">
+                <span class="text-blue-200 text-sm hidden md:inline">班別：</span>
+                <div id="class-selector" class="flex items-center gap-1.5 flex-wrap">
+                    <!-- JS 動態生成 AB 班及 CDE 班 -->
+                </div>
+                <button onclick="openAddClassModal()" title="新增班別" class="hidden w-9 h-9 rounded-xl bg-blue-800 hover:bg-blue-700 active:scale-95 flex items-center justify-center text-blue-200 transition">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+            </div>
+
+            <!-- 右側：名單管理與升班承繼按鈕 -->
+            <div class="flex items-center gap-2">
+                <button onclick="openRosterModal()" class="px-3 py-2 rounded-xl bg-blue-800 hover:bg-blue-700 active:scale-95 text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
+                    <i class="fa-solid fa-users-gear text-teal-300"></i>
+                    <span>學生名單</span>
+                </button>
+                <button onclick="openRolloverModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 active:scale-95 text-sm font-bold flex items-center gap-1.5 transition shadow-md">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>升班 / 承繼</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 次級導航欄：教學工具切換 -->
+        <div class="bg-white text-slate-700 border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between">
+                <nav class="flex gap-1 sm:gap-4 py-1.5 w-full sm:w-auto justify-around sm:justify-start">
+                    <a href="wheel.html" id="tab-wheel" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-dharmachakra text-lg"></i>
+                        <span>課堂抽獎圈</span>
+                    </a>
+                    <a href="seating.html" id="tab-seating" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-chair text-lg"></i>
+                        <span>互動座位表</span>
+                    </a>
+                    <a href="behavior.html" id="tab-behavior" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-blue-50 text-brand-navy">
+                        <i class="fa-solid fa-star-half-stroke text-lg"></i>
+                        <span>獎罰記錄</span>
+                    </a>
+                    <a href="homework.html" id="tab-homework" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-book-open text-lg"></i>
+                        <span>功課記錄</span>
+                    </a>
+                    <a href="academic-medals.html" id="tab-academic-medals" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-medal text-lg"></i>
+                        <span>學術獎章紀錄</span>
+                    </a>
+                </nav>
+
+                <!-- 當前班別狀態摘要 -->
+                <div class="hidden lg:flex items-center gap-4 text-sm text-slate-500">
+                    <span id="header-class-info" class="font-bold text-brand-navy bg-blue-50 px-3 py-1 rounded-lg">中一 A 班 (24人)</span>
+                    <span id="header-year-info" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg">學年：<strong id="current-academic-year">2026-2027</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6">
+
+        <!-- ========================================== -->
+        <!-- 工具三：獎罰記錄系統 (Behavior & Points)    -->
+        <!-- ========================================== -->
+        <section id="view-behavior" class="space-y-6">
+            
+            <!-- 頂部控制與批量操作列 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleMultiSelectMode()" id="btn-multiselect" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center gap-2 transition">
+                        <i class="fa-regular fa-square-check text-teal-600"></i>
+                        <span>多選 / 全班批量加扣分</span>
+                    </button>
+                    
+                    <div id="multiselect-actions" class="hidden flex items-center gap-2">
+                        <button onclick="selectAllStudents(true)" class="px-3 py-2 rounded-xl bg-blue-50 text-brand-navy text-xs font-bold hover:bg-blue-100">全選</button>
+                        <button onclick="selectAllStudents(false)" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200">取消全選</button>
+                        <button onclick="openBatchScoreModal()" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-bold shadow-sm hover:bg-teal-500">
+                            為已選 (<span id="selected-students-count">0</span>人) 評分
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="openPresetsModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-sliders text-brand-navy"></i>
+                        <span>自訂獎罰項目</span>
+                    </button>
+                    <button onclick="exportBehaviorCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>匯出 CSV 報表</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 學生積分卡片網格 -->
+            <div id="behavior-student-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                <!-- JS 動態生成每位學生的積分卡 -->
+            </div>
+
+            <!-- 歷史獎罰紀錄日誌 -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+                    <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-brand-navy"></i>
+                        課堂獎罰紀錄日誌
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <select id="log-filter-student" onchange="renderBehaviorLogs()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-700">
+                            <option value="ALL">顯示全班紀錄</option>
+                        </select>
+                        <button onclick="confirmClearLogs()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition">
+                            清空日誌
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto max-h-[360px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                                <th class="py-3 px-4 rounded-tl-xl">時間</th>
+                                <th class="py-3 px-4">學號及姓名</th>
+                                <th class="py-3 px-4">獎罰項目</th>
+                                <th class="py-3 px-4">分數變動</th>
+                                <th class="py-3 px-4 rounded-tr-xl text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="behavior-logs-tbody" class="divide-y divide-slate-100 text-sm">
+                            <!-- 動態生成紀錄列 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 彈出視窗區 (Modals)                                                   -->
+    <!-- ===================================================================== -->
+
+    <!-- 2. 學生個人 / 批量獎罰操作彈窗 -->
+    <div id="modal-score" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 id="score-modal-title" class="text-xl font-black text-slate-800">01 陳大文</h3>
+                    <p id="score-modal-subtitle" class="text-sm text-slate-500">選擇獎罰項目進行記錄</p>
+                </div>
+                <button onclick="closeModal('modal-score')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+
+            <!-- 獎勵項目區 -->
+            <div class="mb-4">
+                <p class="text-xs font-bold text-emerald-700 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-plus"></i> 正面獎勵項目
+                </p>
+                <div id="modal-positive-presets" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 懲罰項目區 -->
+            <div class="mb-4">
+                <p class="text-xs font-bold text-rose-700 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-minus"></i> 課堂違規 / 扣分項目
+                </p>
+                <div id="modal-negative-presets" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 自訂臨時分數 -->
+            <div class="w-full min-w-0 border-t border-slate-100 pt-3 flex items-center gap-2">
+                <input type="text" id="custom-score-reason" placeholder="自訂原因（如：小組冠軍）" class="min-w-0 flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="number" id="custom-score-val" value="1" class="w-20 shrink-0 bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold">
+                <button onclick="applyCustomScore()" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-brand-navy text-white text-sm font-bold">確定</button>
+            </div>
+        </div>
+    </div>
+    <!-- 3. 學生名單管理彈窗 -->
+    <div id="modal-roster" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl animate-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                </div>
+                <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <textarea id="roster-textarea" rows="12" class="w-full flex-1 bg-slate-50 border border-slate-300 rounded-2xl p-4 font-mono text-sm leading-relaxed focus:outline-none focus:border-teal-500" placeholder="01 陳大文&#10;02 李小美&#10;03 張志明"></textarea>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="deleteCurrentClass()" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold">
+                        <i class="fa-solid fa-trash-can mr-1"></i>刪除此班別
+                    </button>
+                    <button onclick="loadRosterFile()" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-navy text-sm font-bold border border-blue-200">
+                        <i class="fa-solid fa-file-import mr-1"></i>從 students.js 重新載入
+                    </button>
+                    <button onclick="exportStudentsFile()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-bold border border-emerald-200">
+                        <i class="fa-solid fa-file-export mr-1"></i>匯出 students.js
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closeModal('modal-roster')" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                    <button onclick="saveRosterChanges()" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-md">
+                        儲存名單
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 4. 年度升班 / 記錄承繼系統彈窗 (核心特色功能) -->
+    <div id="modal-rollover" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl animate-pop max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-slate-800">年度升班與記錄承繼中心</h3>
+                        <p class="text-xs text-slate-500">跨學年學生資料轉移、積分承繼及備份管理</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-rollover')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 區塊 A：一鍵全校升班 -->
+            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 mb-5">
+                <h4 class="font-bold text-brand-navy mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-angles-up"></i>
+                    新學年一鍵升班（S1 → S2 → S3 → S4 → S5 → S6）
+                </h4>
+                <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                    系統會自動將現有各級班別（如中一A）的學生名單及座位設定向上推進一級（升至中二A），原中六班別將轉為「畢業封存」。執行前建議先匯出備份檔。
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">新學年名稱</label>
+                        <input type="text" id="rollover-new-year" value="2027-2028" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">獎罰積分承繼模式</label>
+                        <select id="rollover-score-mode" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
+                            <option value="reset_keep_log">分數歸零，但保留過往歷史紀錄（推薦）</option>
+                            <option value="keep_all">完全保留累積積分與歷史紀錄</option>
+                            <option value="clean_all">分數與歷史紀錄全部清空</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="executeSchoolRollover()" class="w-full py-3 rounded-xl bg-brand-navy hover:bg-blue-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>執行全校一鍵升班</span>
+                </button>
+            </div>
+
+            <!-- 區塊 B：資料備份與跨裝置還原 (JSON) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <h4 class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-down text-teal-600"></i>
+                    完整備份與還原（支援 iPad 之間傳送資料）
+                </h4>
+                <p class="text-xs text-slate-500 mb-3">
+                    可將全校 S1-S6 所有班別名單、座位表及獎罰紀錄匯出成 JSON 檔案，透過 AirDrop 或電郵傳送至另一部 iPad 匯入。
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="exportBackupJSON()" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-download"></i>
+                        <span>匯出完整備份檔 (.json)</span>
+                    </button>
+                    <label class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>匯入還原備份檔</span>
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 5. 自訂獎罰項目管理彈窗 -->
+    <div id="modal-presets" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-lg font-black text-slate-800">自訂常用獎罰項目</h3>
+                <button onclick="closeModal('modal-presets')" class="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 新增項目表單 -->
+            <div class="flex w-full min-w-0 items-center gap-2 mb-4">
+                <input type="text" id="new-preset-label" placeholder="項目名稱（如：帶齊課本）" class="min-w-0 flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="number" id="new-preset-points" value="1" class="w-20 shrink-0 bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold">
+                <button onclick="addNewPreset()" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-teal-600 text-white font-bold text-sm">新增</button>
+            </div>
+
+            <!-- 現有項目列表 -->
+            <div id="presets-manage-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                <!-- 動態生成 -->
+            </div>
+        </div>
+    </div>
+    <!-- 6. 通用訊息提示框 (替代 alert / confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 自訂確認對話框 -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+            <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="text-lg font-black text-slate-800 mb-2">確認操作</h4>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">您確定要執行此操作嗎？</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                <button onclick="closeConfirmModal(true)" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-sm">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 py-4 px-3">
+        提示：請以本機 HTTP 開啟，讓各工具共用同一份資料。
+    </footer>
+
+    <!-- 學生名單檔案 + 共用核心 + 本頁專屬邏輯 -->
+    <script src="../js/students.js"></script>
+    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/app-core.js"></script>
+    <script>
+        // -----------------------------------------------------------------
+        // 工具三：獎罰記錄系統 (Behavior & Points Tracker)
+        // -----------------------------------------------------------------
+        let isMultiSelectMode = false;
+        let selectedStudentIds = new Set();
+        function getStudentLikeBalance(studentId, cls = getCurrentClass()) {
+            const student = cls.students.find(s => s.id === studentId);
+            if (!student) return 0;
+            const earned = cls.logs.filter(log => log.studentId === studentId && log.points > 0 && log.type !== 'gift').length;
+            const redeemed = (student.giftRedemptions || []).reduce((sum, item) => sum + (item.likesSpent || 0), 0);
+            return Math.max(0, earned - redeemed);
+        }
+
+        function renderBehaviorView() {
+            const cls = getCurrentClass();
+            const grid = document.getElementById('behavior-student-grid');
+
+            // 統計每位學生的獎勵與懲罰次數
+            const stats = {};
+            cls.students.forEach(s => stats[s.id] = { pos: 0, neg: 0 });
+            cls.logs.forEach(log => {
+                if (stats[log.studentId]) {
+                    if (log.points > 0) stats[log.studentId].pos++;
+                    else if (log.points < 0) stats[log.studentId].neg++;
+                }
+            });
+
+            grid.innerHTML = cls.students.map(st => {
+                const isSelected = selectedStudentIds.has(st.id);
+                const stStat = stats[st.id] || { pos: 0, neg: 0 };
+                const likesAvailable = getStudentLikeBalance(st.id, cls);
+
+                const scoreColor = st.score > 0
+                    ? 'text-emerald-600 bg-emerald-50 border-emerald-200'
+                    : (st.score < 0 ? 'text-rose-600 bg-rose-50 border-rose-200' : 'text-slate-600 bg-slate-100 border-slate-200');
+
+                return `
+                <div onclick="handleBehaviorCardClick('${st.id}')"
+                     class="bg-white rounded-2xl p-3.5 border-2 transition cursor-pointer shadow-sm active:scale-95 flex flex-col justify-between ${
+                         isSelected ? 'border-teal-500 bg-teal-50/40 ring-2 ring-teal-200' : 'border-slate-200 hover:border-brand-navy'
+                     }">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-400">#${formatStudentIdentifier(st)}</span>
+                        ${isMultiSelectMode ? `<input type="checkbox" ${isSelected ? 'checked' : ''} class="w-4 h-4 accent-teal-600 pointer-events-none">` : ''}
+                    </div>
+
+                    <div class="text-center my-1">
+                        <div class="font-black text-base sm:text-lg text-slate-800 truncate">${st.name}</div>
+                        <div class="mt-2 inline-block px-3 py-1 rounded-xl font-black text-base border ${scoreColor}">
+                            ${st.score > 0 ? '+' + st.score : st.score} 分
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-around text-xs text-slate-500">
+                        <span class="text-emerald-600 font-medium"><i class="fa-solid fa-thumbs-up mr-1"></i>${likesAvailable}</span>
+                        <span class="text-rose-500 font-medium"><i class="fa-solid fa-thumbs-down mr-1"></i>${stStat.neg}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // 更新日誌篩選下拉選單
+            const filterSelect = document.getElementById('log-filter-student');
+            const currentFilter = filterSelect.value;
+            filterSelect.innerHTML = `<option value="ALL">顯示全班紀錄 (${cls.logs.length})</option>` +
+                cls.students.map(s => `<option value="${s.id}">${formatStudentIdentifier(s)} ${s.name}</option>`).join('');
+            if (cls.students.some(s => s.id === currentFilter)) {
+                filterSelect.value = currentFilter;
+            }
+
+            renderBehaviorLogs();
+        }
+
+        function handleBehaviorCardClick(studentId) {
+            if (isMultiSelectMode) {
+                if (selectedStudentIds.has(studentId)) {
+                    selectedStudentIds.delete(studentId);
+                } else {
+                    selectedStudentIds.add(studentId);
+                }
+                document.getElementById('selected-students-count').textContent = selectedStudentIds.size;
+                renderBehaviorView();
+            } else {
+                openSingleStudentScoreModal(studentId);
+            }
+        }
+
+        function toggleMultiSelectMode() {
+            isMultiSelectMode = !isMultiSelectMode;
+            selectedStudentIds.clear();
+            const btn = document.getElementById('btn-multiselect');
+            const actions = document.getElementById('multiselect-actions');
+
+            if (isMultiSelectMode) {
+                btn.classList.add('bg-teal-600', 'text-white');
+                btn.classList.remove('bg-slate-100', 'text-slate-800');
+                actions.classList.remove('hidden');
+            } else {
+                btn.classList.remove('bg-teal-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-800');
+                actions.classList.add('hidden');
+            }
+            document.getElementById('selected-students-count').textContent = '0';
+            renderBehaviorView();
+        }
+
+        function selectAllStudents(selectAll) {
+            const cls = getCurrentClass();
+            if (selectAll) {
+                cls.students.forEach(s => selectedStudentIds.add(s.id));
+            } else {
+                selectedStudentIds.clear();
+            }
+            document.getElementById('selected-students-count').textContent = selectedStudentIds.size;
+            renderBehaviorView();
+        }
+
+        function openBatchScoreModal() {
+            if (selectedStudentIds.size === 0) {
+                showToast('請先點選至少一位學生', 'info');
+                return;
+            }
+            activeScoreTargetIds = Array.from(selectedStudentIds);
+            activeSeatKeyForModal = null;
+
+            document.getElementById('score-modal-title').textContent = `批量評分（已選 ${activeScoreTargetIds.length} 人）`;
+            document.getElementById('score-modal-subtitle').textContent = '點擊下方項目將同時套用至所有已選學生';
+            const seatActions = document.getElementById('seat-specific-actions');
+            if (seatActions) seatActions.classList.add('hidden');
+
+            populateScoreModalPresets();
+            openModal('modal-score');
+        }
+
+        function renderBehaviorLogs() {
+            const cls = getCurrentClass();
+            const filterVal = document.getElementById('log-filter-student').value;
+            const tbody = document.getElementById('behavior-logs-tbody');
+
+            const filteredLogs = filterVal === 'ALL'
+                ? cls.logs
+                : cls.logs.filter(l => l.studentId === filterVal);
+
+            if (filteredLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">暫無獎罰紀錄</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredLogs.map(log => {
+                const isPos = log.points >= 0;
+                const isGift = log.type === 'gift';
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${log.timestamp}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${formatLogStudentIdentifier(log)} ${log.studentName}</td>
+                    <td class="py-3 px-4 text-slate-700">${log.reason}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            isGift ? 'bg-amber-100 text-amber-700' : (isPos ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700')
+                        }">${isGift ? '換禮物' : (isPos ? '+' + log.points : log.points)}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="deleteSingleLog('${log.id}')" title="撤銷此紀錄" class="text-slate-400 hover:text-rose-600 px-2 py-1">
+                            <i class="fa-solid fa-rotate-left"></i> 撤銷
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function deleteSingleLog(logId) {
+            const cls = getCurrentClass();
+            const logIdx = cls.logs.findIndex(l => l.id === logId);
+            if (logIdx === -1) return;
+
+            const log = cls.logs[logIdx];
+            const st = cls.students.find(s => s.id === log.studentId);
+            if (st) {
+                const resetAt = Number(st.scoreResetAt) || 0;
+                const logCreatedAt = Number(/^log_(\d+)_/.exec(String(log.id || ''))?.[1]) || 0;
+                if (!resetAt || logCreatedAt > resetAt) st.score -= log.points; // 清分前的歷史紀錄不再影響現有分數
+                if (log.type === 'gift' && log.giftRedemptionId) {
+                    st.giftRedemptions = (st.giftRedemptions || []).filter(item => item.id !== log.giftRedemptionId);
+                }
+            }
+            removeGroupLog(logId);
+            saveState();
+            renderBehaviorView();
+            showToast('已撤銷該筆紀錄並還原積分', 'info');
+        }
+
+        function confirmClearLogs() {
+            showConfirm('清空獎罰日誌', '確定要清空此合併班的歷史獎罰文字日誌嗎？（學生目前的累積總分將會保留）', () => {
+                clearCurrentGroupLogs();
+                saveState();
+                renderBehaviorView();
+                showToast('已清空歷史日誌', 'info');
+            });
+        }
+
+        // 匯出 CSV 報表 (含 UTF-8 BOM 確保 Excel 開啟繁體中文不亂碼)
+        function exportBehaviorCSV() {
+            const cls = getCurrentClass();
+            const formName = FORMS.find(f => f.id === cls.form)?.name || cls.form;
+            let csv = '\uFEFF'; // UTF-8 BOM
+            csv += `學年,${appState.academicYear},班別,${formName}${cls.section}班\n\n`;
+            csv += '--- 學生積分總表 ---\n';
+            csv += '學號,姓名,累積總分,獎勵次數,懲罰次數\n';
+
+            cls.students.forEach(st => {
+                const posCount = cls.logs.filter(l => l.studentId === st.id && l.points > 0).length;
+                const negCount = cls.logs.filter(l => l.studentId === st.id && l.points < 0).length;
+                csv += `"${formatStudentIdentifier(st)}","${st.name}",${st.score},${posCount},${negCount}\n`;
+            });
+
+            csv += '\n--- 詳細獎罰紀錄日誌 ---\n';
+            csv += '時間,學號,姓名,獎罰項目,分數變動\n';
+            cls.logs.forEach(l => {
+                csv += `"${l.timestamp}","${formatLogStudentIdentifier(l)}","${l.studentName}","${l.reason}",${l.points}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${formName}${cls.section}班_課堂獎罰報表_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV 報表已下載', 'success');
+        }
+
+        // 自訂獎罰項目管理
+        function openPresetsModal() {
+            renderPresetsManageList();
+            openModal('modal-presets');
+        }
+
+        function renderPresetsManageList() {
+            const list = document.getElementById('presets-manage-list');
+            list.innerHTML = appState.presets.map(p => {
+                const isPos = p.points >= 0;
+                return `<div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded text-xs font-bold ${isPos ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            ${isPos ? '+' + p.points : p.points}
+                        </span>
+                        <span class="font-bold text-sm text-slate-800">${p.label}</span>
+                    </div>
+                    <button onclick="deletePreset('${p.id}')" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-sm">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        function addNewPreset() {
+            const label = document.getElementById('new-preset-label').value.trim();
+            const points = parseInt(document.getElementById('new-preset-points').value);
+            if (!label || isNaN(points) || points === 0) {
+                showToast('請輸入項目名稱及非零分數', 'error');
+                return;
+            }
+            appState.presets.push({
+                id: 'preset_' + Date.now(),
+                label: label,
+                points: points
+            });
+            document.getElementById('new-preset-label').value = '';
+            saveState();
+            renderPresetsManageList();
+            showToast('已新增自訂獎罰項目', 'success');
+        }
+
+        function deletePreset(id) {
+            appState.presets = appState.presets.filter(p => p.id !== id);
+            saveState();
+            renderPresetsManageList();
+        }
+
+        // -----------------------------------------------------------------
+        // 頁面接口與初始化
+        // -----------------------------------------------------------------
+        function resetPageState() {
+            selectedStudentIds.clear();
+            const countEl = document.getElementById('selected-students-count');
+            if (countEl) countEl.textContent = '0';
+        }
+
+        function renderPage() {
+            renderBehaviorView();
+        }
+
+        // 應用程式啟動初始化
+        window.addEventListener('load', async function() {
+            if (typeof initializeDriveSync === 'function') await initializeDriveSync();
+            loadState();
+            renderTopNavigation();
+            renderPage();
+        });
+    </script>
+</body>
+</html>

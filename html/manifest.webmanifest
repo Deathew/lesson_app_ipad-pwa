@@ -1,0 +1,32 @@
+{
+  "id": "./index_20261126.html",
+  "name": "課堂三合一",
+  "short_name": "課堂工具",
+  "description": "抽獎、座位、獎罰、功課及學術獎章紀錄",
+  "start_url": "./index_20261126.html?tab=wheel",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+name: Deploy classroom app to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out private source repository
+        uses: actions/checkout@v4
+      - name: Prepare public site without private class data
+        run: |
+          mkdir -p dist/html dist/js
+          for file in html/*.html; do
+            if [ "$(basename "$file")" != "__export_test.html" ]; then cp "$file" dist/html/; fi
+          done
+          cp html/*.webmanifest html/service-worker.js dist/html/
+          cp -R html/icons dist/html/icons
+          cp app.css dist/app.css
+          cp js/*.js dist/js/
+          printf 'window.STUDENT_ROSTERS = Object.freeze({});\n' > dist/js/students.js
+          printf '{"type":"classroom-seating","version":1,"classes":{},"groups":{}}\n' > dist/js/seating.json
+          # Do not publish roster files, seating exports, homework exports, or other JSON.
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Publish site
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,2 @@
+# Used for HEIC/HEIF conversion on Linux cloud hosts. macOS continues to use sips.
+pillow-heif>=0.18

@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="課堂三合一">
+    <title>互動座位表 | 課堂三合一</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            navy: '#1e3a8a',    // 深藍主色
+                            teal: '#0d9488',    // 湖水綠輔助色
+                            bg: '#f1f5f9',      // 護眼淺灰白背景
+                            card: '#ffffff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="../app.css">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- 頂部導航欄：級別 (S1-S6)、班別切換與系統管理 -->
+    <header class="bg-brand-navy text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- 左側：App 標題與級別切換器 -->
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-wide">
+                    <div class="w-9 h-9 rounded-xl bg-teal-500 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-chalkboard-user text-white"></i>
+                    </div>
+                    <span class="hidden sm:inline">課堂三合一</span>
+                </div>
+
+                <!-- S1 - S6 級別按鈕列 -->
+                <div id="form-selector" class="flex bg-blue-950/70 p-1 rounded-xl border border-blue-800 overflow-x-auto">
+                    <!-- JS 動態生成中一至中六按鈕 -->
+                </div>
+            </div>
+
+            <!-- 中間：班別選擇器 -->
+            <div class="flex items-center gap-2">
+                <span class="text-blue-200 text-sm hidden md:inline">班別：</span>
+                <div id="class-selector" class="flex items-center gap-1.5 flex-wrap">
+                    <!-- JS 動態生成 AB 班及 CDE 班 -->
+                </div>
+                <button onclick="openAddClassModal()" title="新增班別" class="hidden w-9 h-9 rounded-xl bg-blue-800 hover:bg-blue-700 active:scale-95 flex items-center justify-center text-blue-200 transition">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+            </div>
+
+            <!-- 右側：名單管理與升班承繼按鈕 -->
+            <div class="flex items-center gap-2">
+                <button onclick="openRosterModal()" class="px-3 py-2 rounded-xl bg-blue-800 hover:bg-blue-700 active:scale-95 text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
+                    <i class="fa-solid fa-users-gear text-teal-300"></i>
+                    <span>學生名單</span>
+                </button>
+                <button onclick="openRolloverModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 active:scale-95 text-sm font-bold flex items-center gap-1.5 transition shadow-md">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>升班 / 承繼</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 次級導航欄：教學工具切換 -->
+        <div class="bg-white text-slate-700 border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between">
+                <nav class="flex gap-1 sm:gap-4 py-1.5 w-full sm:w-auto justify-around sm:justify-start">
+                    <a href="wheel.html" id="tab-wheel" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-dharmachakra text-lg"></i>
+                        <span>課堂抽獎圈</span>
+                    </a>
+                    <a href="seating.html" id="tab-seating" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition bg-blue-50 text-brand-navy">
+                        <i class="fa-solid fa-chair text-lg"></i>
+                        <span>互動座位表</span>
+                    </a>
+                    <a href="behavior.html" id="tab-behavior" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-star-half-stroke text-lg"></i>
+                        <span>獎罰記錄</span>
+                    </a>
+                    <a href="homework.html" id="tab-homework" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-book-open text-lg"></i>
+                        <span>功課記錄</span>
+                    </a>
+                    <a href="academic-medals.html" id="tab-academic-medals" class="tab-btn flex-1 sm:flex-none px-4 sm:px-6 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition text-slate-500 hover:text-slate-800">
+                        <i class="fa-solid fa-medal text-lg"></i>
+                        <span>學術獎章紀錄</span>
+                    </a>
+                </nav>
+
+                <!-- 當前班別狀態摘要 -->
+                <div class="hidden lg:flex items-center gap-4 text-sm text-slate-500">
+                    <span id="header-class-info" class="font-bold text-brand-navy bg-blue-50 px-3 py-1 rounded-lg">中一 A 班 (24人)</span>
+                    <span id="header-year-info" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg">學年：<strong id="current-academic-year">2026-2027</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6">
+
+        <!-- ========================================== -->
+        <!-- 工具二：互動座位表 (Seating Plan)           -->
+        <!-- ========================================== -->
+        <section id="view-seating" class="space-y-4">
+            
+            <!-- 座位表工具列 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- 視角切換 -->
+                    <button onclick="toggleSeatingPerspective()" id="btn-perspective" class="px-4 py-2.5 rounded-xl bg-brand-navy text-white font-bold text-sm flex items-center gap-2 shadow-sm active:scale-95 transition">
+                        <i class="fa-solid fa-retweet"></i>
+                        <span>學生視覺</span>
+                    </button>
+
+                    <!-- 行列設定 -->
+                    <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl text-sm">
+                        <span class="text-slate-600 font-medium">佈局：</span>
+                        <select id="seat-cols" onchange="updateGridDimensions()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-800">
+                            <option value="4">4 列</option>
+                            <option value="5">5 列</option>
+                            <option value="6" selected>6 列</option>
+                            <option value="7">7 列</option>
+                            <option value="8">8 列</option>
+                        </select>
+                        <span>×</span>
+                        <select id="seat-rows" onchange="updateGridDimensions()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 font-bold text-slate-800">
+                            <option value="4">4 行</option>
+                            <option value="5" selected>5 行</option>
+                            <option value="6">6 行</option>
+                            <option value="7">7 行</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 快捷排位及座位表匯入／匯出 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportSeatingJSON()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-export"></i><span>匯出座位表</span>
+                    </button>
+                    <button onclick="document.getElementById('seating-json-input').click()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-import"></i><span>匯入座位表</span>
+                    </button>
+                    <input id="seating-json-input" type="file" accept=".json,application/json" onchange="importSeatingJSON(event)" class="hidden">
+                    <button onclick="autoAssignSeats('number')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-down-1-9 text-teal-600"></i>
+                        <span>按學號排位</span>
+                    </button>
+                    <button onclick="autoAssignSeats('random')" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span>隨機排位</span>
+                    </button>
+                    <button onclick="clearAllSeats()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-sm flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>清空座位</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 操作提示條 -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-xs sm:text-sm text-blue-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <i class="fa-solid fa-circle-info mr-1.5 text-blue-600"></i>
+                    <strong>iPad 觸控操作提示：</strong>點擊學生卡片可<strong>「加扣分」</strong>或<strong>「點選調位」</strong>（先點一位學生，再點目標座位即可互換）；亦可直接拖曳卡片。
+                </div>
+                <div id="swap-status-banner" class="hidden font-bold text-teal-700 bg-teal-100 px-3 py-0.5 rounded-full">
+                    已選取：<span id="swap-selected-name"></span>（請點擊目標座位）
+                    <button onclick="cancelSwap()" class="ml-2 underline text-rose-600">取消</button>
+                </div>
+            </div>
+
+            <!-- 課室網格區域 -->
+            <div id="classroom-container" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col gap-5">
+                
+                <!-- 講台 / 黑板標示 (可隨視角翻轉至底部) -->
+                <div id="blackboard-bar" class="w-full max-w-2xl mx-auto bg-slate-800 text-white py-3 px-6 rounded-2xl text-center font-bold tracking-widest shadow-md border-b-4 border-amber-600 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-person-chalkboard text-teal-400 text-xl"></i>
+                    <span>黑板 / 老師講台（課室前方）</span>
+                </div>
+
+                <!-- 座位網格 -->
+                <div id="seating-grid" class="grid gap-2.5 sm:gap-3.5 w-full">
+                    <!-- JS 動態生成座位格子 -->
+                </div>
+
+                <!-- 未入座學生暫存區 (候位區) -->
+                <div id="unassigned-area" class="border-t-2 border-dashed border-slate-200 pt-4 mt-2">
+                    <div class="text-sm font-bold text-slate-600 mb-2.5 flex items-center justify-between">
+                        <span><i class="fa-solid fa-user-clock mr-1.5 text-amber-500"></i>未編排座位的學生（點擊可安排入座）：</span>
+                        <span id="unassigned-count" class="text-xs bg-slate-200 px-2 py-0.5 rounded-full">0 人</span>
+                    </div>
+                    <div id="unassigned-list" class="flex flex-wrap gap-2 min-h-[48px] bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                        <!-- 未入座學生標籤 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 彈出視窗區 (Modals)                                                   -->
+    <!-- ===================================================================== -->
+
+    <!-- 2. 學生個人 / 批量獎罰操作彈窗 -->
+    <div id="modal-score" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 id="score-modal-title" class="text-xl font-black text-slate-800">01 陳大文</h3>
+                    <p id="score-modal-subtitle" class="text-sm text-slate-500">選擇獎罰項目進行記錄</p>
+                </div>
+                <button onclick="closeModal('modal-score')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 座位表專屬功能：若從座位表點開，提供「設為調位對象」或「移出座位」 -->
+            <div id="seat-specific-actions" class="hidden mb-4 p-3 bg-blue-50 rounded-2xl border border-blue-100 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-blue-800"><i class="fa-solid fa-chair mr-1"></i>座位操作：</span>
+                <div class="flex gap-2">
+                    <button onclick="startSeatSwapFromModal()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold shadow-sm">
+                        與其他座位對調
+                    </button>
+                    <button onclick="unassignSeatFromModal()" class="px-3 py-1.5 rounded-xl bg-white text-rose-600 border border-rose-200 text-xs font-bold">
+                        移回候位區
+                    </button>
+                </div>
+            </div>
+
+            <!-- 獎勵項目區 -->
+            <div class="mb-4">
+                <p class="text-xs font-bold text-emerald-700 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-plus"></i> 正面獎勵項目
+                </p>
+                <div id="modal-positive-presets" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 懲罰項目區 -->
+            <div class="mb-4">
+                <p class="text-xs font-bold text-rose-700 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-minus"></i> 課堂違規 / 扣分項目
+                </p>
+                <div id="modal-negative-presets" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 自訂臨時分數 -->
+            <div class="w-full min-w-0 border-t border-slate-100 pt-3 flex items-center gap-2">
+                <input type="text" id="custom-score-reason" placeholder="自訂原因（如：小組冠軍）" class="min-w-0 flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <input type="number" id="custom-score-val" value="1" class="w-20 shrink-0 bg-slate-50 border border-slate-300 rounded-xl px-2 py-2 text-sm text-center font-bold">
+                <button onclick="applyCustomScore()" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-brand-navy text-white text-sm font-bold">確定</button>
+            </div>
+        </div>
+    </div>
+    <!-- 3. 學生名單管理彈窗 -->
+    <div id="modal-roster" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl animate-pop max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                </div>
+                <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <textarea id="roster-textarea" rows="12" class="w-full flex-1 bg-slate-50 border border-slate-300 rounded-2xl p-4 font-mono text-sm leading-relaxed focus:outline-none focus:border-teal-500" placeholder="01 陳大文&#10;02 李小美&#10;03 張志明"></textarea>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="deleteCurrentClass()" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold">
+                        <i class="fa-solid fa-trash-can mr-1"></i>刪除此班別
+                    </button>
+                    <button onclick="loadRosterFile()" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-navy text-sm font-bold border border-blue-200">
+                        <i class="fa-solid fa-file-import mr-1"></i>從 students.js 重新載入
+                    </button>
+                    <button onclick="exportStudentsFile()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-bold border border-emerald-200">
+                        <i class="fa-solid fa-file-export mr-1"></i>匯出 students.js
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closeModal('modal-roster')" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                    <button onclick="saveRosterChanges()" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow-md">
+                        儲存名單
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 4. 年度升班 / 記錄承繼系統彈窗 (核心特色功能) -->
+    <div id="modal-rollover" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl animate-pop max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-slate-800">年度升班與記錄承繼中心</h3>
+                        <p class="text-xs text-slate-500">跨學年學生資料轉移、積分承繼及備份管理</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-rollover')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 區塊 A：一鍵全校升班 -->
+            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 mb-5">
+                <h4 class="font-bold text-brand-navy mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-angles-up"></i>
+                    新學年一鍵升班（S1 → S2 → S3 → S4 → S5 → S6）
+                </h4>
+                <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                    系統會自動將現有各級班別（如中一A）的學生名單及座位設定向上推進一級（升至中二A），原中六班別將轉為「畢業封存」。執行前建議先匯出備份檔。
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">新學年名稱</label>
+                        <input type="text" id="rollover-new-year" value="2027-2028" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">獎罰積分承繼模式</label>
+                        <select id="rollover-score-mode" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
+                            <option value="reset_keep_log">分數歸零，但保留過往歷史紀錄（推薦）</option>
+                            <option value="keep_all">完全保留累積積分與歷史紀錄</option>
+                            <option value="clean_all">分數與歷史紀錄全部清空</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="executeSchoolRollover()" class="w-full py-3 rounded-xl bg-brand-navy hover:bg-blue-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>執行全校一鍵升班</span>
+                </button>
+            </div>
+
+            <!-- 區塊 B：資料備份與跨裝置還原 (JSON) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <h4 class="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-down text-teal-600"></i>
+                    完整備份與還原（支援 iPad 之間傳送資料）
+                </h4>
+                <p class="text-xs text-slate-500 mb-3">
+                    可將全校 S1-S6 所有班別名單、座位表及獎罰紀錄匯出成 JSON 檔案，透過 AirDrop 或電郵傳送至另一部 iPad 匯入。
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="exportBackupJSON()" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-download"></i>
+                        <span>匯出完整備份檔 (.json)</span>
+                    </button>
+                    <label class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        <span>匯入還原備份檔</span>
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. 通用訊息提示框 (替代 alert / confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 自訂確認對話框 -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+            <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="text-lg font-black text-slate-800 mb-2">確認操作</h4>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">您確定要執行此操作嗎？</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                <button onclick="closeConfirmModal(true)" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-sm">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 py-4 px-3">
+        提示：請以本機 HTTP 開啟，讓各工具共用同一份資料。
+    </footer>
+
+    <!-- 學生名單檔案 + 共用核心 + 本頁專屬邏輯 -->
+    <script src="../js/students.js"></script>
+    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/app-core.js"></script>
+    <script>
+        // -----------------------------------------------------------------
+        // 工具二：互動座位表 (Seating Plan - 觸控點擊對調 & 拖曳)
+        // -----------------------------------------------------------------
+        let swapSourceSeatKey = null; // 紀錄正在等待對調的座位 key (如 "0-2") 或候位學生 ID ("unassigned:stu_123")
+
+        function renderSeatingPlan() {
+            const cls = getCurrentClass();
+            const { rows, cols, seats, teacherTop } = cls.seating;
+
+            document.getElementById('seat-cols').value = cols;
+            const rowSelect = document.getElementById('seat-rows');
+            const requiredRows = Math.max(4, Math.ceil(cls.students.length / cols));
+            const maxRows = Math.max(7, rows, requiredRows);
+            rowSelect.innerHTML = Array.from({ length: maxRows - 3 }, (_, idx) => idx + 4)
+                .map(count => `<option value="${count}">${count} 行</option>`).join('');
+            rowSelect.value = rows;
+
+            // 更新講台方向與容器順序
+            const container = document.getElementById('classroom-container');
+            const blackboard = document.getElementById('blackboard-bar');
+            const grid = document.getElementById('seating-grid');
+            const unassignedArea = document.getElementById('unassigned-area');
+
+            const perspBtn = document.getElementById('btn-perspective');
+            if (teacherTop) {
+                perspBtn.innerHTML = `<i class="fa-solid fa-retweet"></i><span>學生視覺</span>`;
+                blackboard.innerHTML = `<i class="fa-solid fa-person-chalkboard text-teal-400 text-xl"></i><span>黑板 / 老師講台（課室前方）</span>`;
+                container.insertBefore(blackboard, grid);
+            } else {
+                perspBtn.innerHTML = `<i class="fa-solid fa-retweet"></i><span>老師視覺</span>`;
+                blackboard.innerHTML = `<i class="fa-solid fa-person-chalkboard text-teal-400 text-xl"></i><span>黑板 / 老師講台（視角已翻轉）</span>`;
+                container.insertBefore(blackboard, unassignedArea);
+            }
+
+            // 設定網格欄位數
+            grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+            // 決定行與列的渲染順序（若學生視角則上下左右顛倒，符合真實空間感）
+            const rowIndices = Array.from({ length: rows }, (_, i) => teacherTop ? i : rows - 1 - i);
+            const colIndices = Array.from({ length: cols }, (_, i) => teacherTop ? i : cols - 1 - i);
+
+            const assignedStudentIds = new Set();
+            let gridHTML = '';
+
+            rowIndices.forEach(r => {
+                colIndices.forEach(c => {
+                    const seatKey = `${r}-${c}`;
+                    const studentId = seats[seatKey];
+                    const student = studentId ? cls.students.find(s => s.id === studentId) : null;
+                    if (student) assignedStudentIds.add(student.id);
+
+                    const isSelectedForSwap = swapSourceSeatKey === seatKey;
+
+                    if (student) {
+                        const scoreBadge = student.score > 0
+                            ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-xs">+${student.score}</span>`
+                            : (student.score < 0
+                                ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-xs">${student.score}</span>`
+                                : `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-medium text-xs">0</span>`);
+
+                        gridHTML += `
+                        <div draggable="true"
+                             ondragstart="handleSeatDragStart(event, '${seatKey}')"
+                             ondragover="event.preventDefault()"
+                             ondrop="handleSeatDrop(event, '${seatKey}')"
+                             onclick="handleSeatClick('${seatKey}')"
+                             class="relative bg-white border-2 ${isSelectedForSwap ? 'seat-selected' : 'border-slate-200 hover:border-teal-400'} rounded-2xl p-2.5 sm:p-3 shadow-sm cursor-pointer transition flex flex-col justify-between min-h-[76px] sm:min-h-[88px] active:scale-95">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs font-bold text-slate-400">#${formatStudentIdentifier(student)}</span>
+                                ${scoreBadge}
+                            </div>
+                            <div class="font-black text-sm sm:text-base text-slate-800 truncate mt-1 text-center">
+                                ${student.name}
+                            </div>
+                        </div>`;
+                    } else {
+                        gridHTML += `
+                        <div ondragover="event.preventDefault()"
+                             ondrop="handleSeatDrop(event, '${seatKey}')"
+                             onclick="handleSeatClick('${seatKey}')"
+                             class="border-2 border-dashed ${swapSourceSeatKey ? 'border-teal-400 bg-teal-50/40' : 'border-slate-200 bg-slate-50/60'} rounded-2xl p-2 flex items-center justify-center text-slate-300 text-xs min-h-[76px] sm:min-h-[88px] cursor-pointer hover:bg-slate-100 transition">
+                            <span>空位</span>
+                        </div>`;
+                    }
+                });
+            });
+
+            grid.innerHTML = gridHTML;
+
+            // 渲染未入座學生清單
+            const unassignedStudents = cls.students.filter(s => !assignedStudentIds.has(s.id));
+            document.getElementById('unassigned-count').textContent = `${unassignedStudents.length} 人`;
+
+            const unassignedList = document.getElementById('unassigned-list');
+            if (unassignedStudents.length === 0) {
+                unassignedList.innerHTML = `<span class="text-xs text-slate-400 py-1">全班學生均已安排座位</span>`;
+            } else {
+                unassignedList.innerHTML = unassignedStudents.map(st => {
+                    const isSel = swapSourceSeatKey === `unassigned:${st.id}`;
+                    return `<button onclick="selectUnassignedStudent('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                        isSel ? 'bg-teal-600 text-white border-teal-600 shadow' : 'bg-white text-slate-700 border-slate-300 hover:border-teal-500'
+                    }">${formatStudentIdentifier(st)} ${st.name}</button>`;
+                }).join('');
+            }
+        }
+
+        // 處理座位點擊邏輯：若處於「調位模式」則執行對調；否則打開學生操作彈窗
+        function handleSeatClick(seatKey) {
+            const cls = getCurrentClass();
+            const seats = cls.seating.seats;
+
+            // 若目前已有選取要調位的來源
+            if (swapSourceSeatKey) {
+                if (swapSourceSeatKey === seatKey) {
+                    cancelSwap();
+                    return;
+                }
+
+                if (swapSourceSeatKey.startsWith('unassigned:')) {
+                    const stuId = swapSourceSeatKey.split(':')[1];
+                    seats[seatKey] = stuId;
+                } else {
+                    // 兩個座位互換
+                    const temp = seats[seatKey];
+                    if (seats[swapSourceSeatKey]) {
+                        seats[seatKey] = seats[swapSourceSeatKey];
+                    } else {
+                        delete seats[seatKey];
+                    }
+                    if (temp) {
+                        seats[swapSourceSeatKey] = temp;
+                    } else {
+                        delete seats[swapSourceSeatKey];
+                    }
+                }
+
+                cancelSwap();
+                saveState();
+                renderSeatingPlan();
+                showToast('座位已更新', 'success');
+                return;
+            }
+
+            // 若無調位狀態，且點擊的是有人的座位 -> 開啟學生評分與座位操作彈窗
+            const studentId = seats[seatKey];
+            if (studentId) {
+                openSingleStudentScoreModal(studentId, seatKey);
+            }
+        }
+
+        function selectUnassignedStudent(studentId) {
+            const st = getCurrentClass().students.find(s => s.id === studentId);
+            if (!st) return;
+            swapSourceSeatKey = `unassigned:${studentId}`;
+            document.getElementById('swap-selected-name').textContent = `${formatStudentIdentifier(st)} ${st.name}`;
+            document.getElementById('swap-status-banner').classList.remove('hidden');
+            renderSeatingPlan();
+        }
+
+        function cancelSwap() {
+            swapSourceSeatKey = null;
+            document.getElementById('swap-status-banner').classList.add('hidden');
+            renderSeatingPlan();
+        }
+
+        // 拖曳換位支援
+        let draggedSeatKey = null;
+        function handleSeatDragStart(e, seatKey) {
+            draggedSeatKey = seatKey;
+        }
+        function handleSeatDrop(e, targetSeatKey) {
+            e.preventDefault();
+            if (!draggedSeatKey || draggedSeatKey === targetSeatKey) return;
+            const seats = getCurrentClass().seating.seats;
+            const temp = seats[targetSeatKey];
+            seats[targetSeatKey] = seats[draggedSeatKey];
+            if (temp) {
+                seats[draggedSeatKey] = temp;
+            } else {
+                delete seats[draggedSeatKey];
+            }
+            draggedSeatKey = null;
+            saveState();
+            renderSeatingPlan();
+        }
+
+        function toggleSeatingPerspective() {
+            const cls = getCurrentClass();
+            cls.seating.teacherTop = !cls.seating.teacherTop;
+            saveState();
+            renderSeatingPlan();
+        }
+
+        function updateGridDimensions() {
+            const cls = getCurrentClass();
+            cls.seating.cols = parseInt(document.getElementById('seat-cols').value);
+            cls.seating.rows = parseInt(document.getElementById('seat-rows').value);
+            saveState();
+            renderSeatingPlan();
+        }
+
+        function autoAssignSeats(mode) {
+            const cls = getCurrentClass();
+            const { rows, cols } = cls.seating;
+            let list = [...cls.students];
+
+            if (mode === 'random') {
+                for (let i = list.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [list[i], list[j]] = [list[j], list[i]];
+                }
+            } else {
+                list.sort((a, b) => a.number.localeCompare(b.number));
+            }
+
+            const newSeats = {};
+            list.forEach((st, idx) => {
+                const r = Math.floor(idx / cols);
+                const c = idx % cols;
+                if (r < rows) {
+                    newSeats[`${r}-${c}`] = st.id;
+                }
+            });
+
+            cls.seating.seats = newSeats;
+            cancelSwap();
+            saveState();
+            renderSeatingPlan();
+            showToast(mode === 'random' ? '已完成隨機編排座位' : '已按學號順序編排座位', 'success');
+        }
+
+        function clearAllSeats() {
+            const cls = getCurrentClass();
+            cls.seating.seats = {};
+            cancelSwap();
+            saveState();
+            renderSeatingPlan();
+            showToast('已清空所有座位', 'info');
+        }
+
+        // -----------------------------------------------------------------
+        // 座位表專屬：由加扣分彈窗觸發的座位操作
+        // -----------------------------------------------------------------
+        function startSeatSwapFromModal() {
+            if (!activeSeatKeyForModal) return;
+            const cls = getCurrentClass();
+            const stuId = cls.seating.seats[activeSeatKeyForModal];
+            const st = cls.students.find(s => s.id === stuId);
+
+            swapSourceSeatKey = activeSeatKeyForModal;
+            document.getElementById('swap-selected-name').textContent = st ? `${formatStudentIdentifier(st)} ${st.name}` : '空位';
+            document.getElementById('swap-status-banner').classList.remove('hidden');
+
+            closeModal('modal-score');
+            renderSeatingPlan();
+        }
+
+        function unassignSeatFromModal() {
+            if (!activeSeatKeyForModal) return;
+            const cls = getCurrentClass();
+            delete cls.seating.seats[activeSeatKeyForModal];
+            saveState();
+            closeModal('modal-score');
+            renderSeatingPlan();
+            showToast('已將學生移回下方候位區', 'info');
+        }
+
+        // -----------------------------------------------------------------
+        // 頁面接口與初始化
+        // -----------------------------------------------------------------
+        function resetPageState() {
+            swapSourceSeatKey = null;
+            const banner = document.getElementById('swap-status-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function renderPage() {
+            renderSeatingPlan();
+        }
+
+        // 應用程式啟動初始化
+        window.addEventListener('load', async function() {
+            if (typeof initializeDriveSync === 'function') await initializeDriveSync();
+            loadState();
+            renderTopNavigation();
+            renderPage();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="功課記錄">
+    <title>功課記錄 | 課堂三合一</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            navy: '#1e3a8a',
+                            teal: '#0d9488',
+                            bg: '#f1f5f9',
+                            card: '#ffffff'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="../app.css?v=homework-fit-table-1">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+    <header class="bg-brand-navy text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-wide">
+                    <div class="w-9 h-9 rounded-xl bg-teal-500 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-chalkboard-user text-white"></i>
+                    </div>
+                    <span class="hidden sm:inline">課堂三合一</span>
+                </div>
+                <div id="form-selector" class="flex bg-blue-950/70 p-1 rounded-xl border border-blue-800 overflow-x-auto"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-blue-200 text-sm hidden md:inline">班別：</span>
+                <div id="class-selector" class="flex items-center gap-1.5 flex-wrap"></div>
+                <span id="header-class-info" class="hidden lg:inline-block font-bold text-blue-100 bg-blue-900 px-3 py-1 rounded-lg"></span>
+                <span id="current-academic-year" class="hidden">2026-2027</span>
+            </div>
+        </div>
+        <div class="bg-white text-slate-700 border-b border-slate-200 shadow-sm">
+            <nav class="max-w-7xl mx-auto px-3 sm:px-6 flex gap-1 sm:gap-4 py-1.5 justify-around sm:justify-start">
+                <a href="wheel.html" class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50">
+                    <i class="fa-solid fa-dharmachakra"></i><span>課堂抽獎圈</span>
+                </a>
+                <a href="seating.html" class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50">
+                    <i class="fa-solid fa-chair"></i><span>互動座位表</span>
+                </a>
+                <a href="behavior.html" class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50">
+                    <i class="fa-solid fa-star-half-stroke"></i><span>獎罰記錄</span>
+                </a>
+                <a href="homework.html" class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-navy">
+                    <i class="fa-solid fa-book-open"></i><span>功課記錄</span>
+                </a>
+                <a href="academic-medals.html" class="flex-1 sm:flex-none px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50">
+                    <i class="fa-solid fa-medal"></i><span>學術獎章紀錄</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-6">
+        <section class="space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-black text-slate-800">功課記錄</h1>
+                    <p class="text-sm text-slate-500 mt-1">點擊功課格選擇狀態；記錄會按級別及組別自動儲存。</p>
+                </div>
+                <span id="homework-student-count" class="text-sm font-medium text-slate-500"></span>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs sm:text-sm">
+                <span class="inline-flex items-center gap-2"><i class="homework-legend homework-status-unsubmitted"></i>未交功課</span>
+                <span class="inline-flex items-center gap-2"><i class="homework-legend homework-status-correction-pending"></i>未完成改正</span>
+                <span class="inline-flex items-center gap-2"><i class="homework-legend homework-status-all-correct"></i>全對</span>
+                <span class="inline-flex items-center gap-2"><i class="homework-legend homework-status-corrected"></i>完成改正</span>
+                <span class="inline-flex items-center gap-2"><i class="homework-legend homework-status-late-completed"></i>遲交完成</span>
+            </div>
+            <div id="homework-board-card-math1" class="homework-board-card bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="text-xl font-black text-slate-800">數一功課</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="homework-fullscreen-toggle-math1" type="button" onclick="toggleHomeworkFullscreen('math1')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-expand"></i><span>全表顯示</span></button>
+                        <button type="button" onclick="resetHomeworkStatuses('math1')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-rotate-left"></i><span>重設狀態</span></button>
+                        <button id="homework-continuous-toggle-math1" type="button" onclick="toggleHomeworkContinuousMode('math1')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-hand-pointer"></i><span>連續點選：關</span></button>
+                        <button type="button" onclick="document.getElementById('homework-json-input-math1').click()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-file-import"></i><span>匯入 JSON</span></button>
+                        <button type="button" onclick="exportHomeworkJSON('math1')" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-file-export"></i><span>匯出 JSON</span></button>
+                        <button onclick="addHomeworkAssignment('math1')" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-blue-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i><span>新增功課</span></button>
+                        <input id="homework-json-input-math1" type="file" accept=".json,application/json" onchange="importHomeworkJSON(event, 'math1')" class="hidden">
+                    </div>
+                    <span id="homework-continuous-hint-math1" class="hidden w-full font-bold text-teal-700"></span>
+                </div>
+                <div class="homework-table-wrap rounded-xl border border-slate-300"><table id="homework-table-math1" class="homework-table"><thead id="homework-table-head-math1"></thead><tbody id="homework-table-body-math1"></tbody></table></div>
+            </div>
+            <div id="homework-board-card-math2" class="homework-board-card bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="text-xl font-black text-slate-800">數二功課</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="homework-fullscreen-toggle-math2" type="button" onclick="toggleHomeworkFullscreen('math2')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-expand"></i><span>全表顯示</span></button>
+                        <button type="button" onclick="resetHomeworkStatuses('math2')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-rotate-left"></i><span>重設狀態</span></button>
+                        <button id="homework-continuous-toggle-math2" type="button" onclick="toggleHomeworkContinuousMode('math2')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-hand-pointer"></i><span>連續點選：關</span></button>
+                        <button type="button" onclick="document.getElementById('homework-json-input-math2').click()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-file-import"></i><span>匯入 JSON</span></button>
+                        <button type="button" onclick="exportHomeworkJSON('math2')" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-file-export"></i><span>匯出 JSON</span></button>
+                        <button onclick="addHomeworkAssignment('math2')" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-blue-800 text-white font-bold text-sm flex items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i><span>新增功課</span></button>
+                        <input id="homework-json-input-math2" type="file" accept=".json,application/json" onchange="importHomeworkJSON(event, 'math2')" class="hidden">
+                    </div>
+                    <span id="homework-continuous-hint-math2" class="hidden w-full font-bold text-teal-700"></span>
+                </div>
+                <div class="homework-table-wrap rounded-xl border border-slate-300"><table id="homework-table-math2" class="homework-table"><thead id="homework-table-head-math2"></thead><tbody id="homework-table-body-math2"></tbody></table></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-homework-status" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h2 class="text-xl font-black text-slate-800">設定功課狀態</h2>
+                    <p id="homework-status-context" class="text-sm text-slate-500 mt-1"></p>
+                </div>
+                <button onclick="closeModal('modal-homework-status')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500" aria-label="關閉">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-5">
+                <button onclick="setHomeworkStatus('unsubmitted')" class="homework-choice">
+                    <i class="homework-choice-swatch homework-status-unsubmitted"></i><span>未交功課</span>
+                </button>
+                <button onclick="setHomeworkStatus('correction-pending')" class="homework-choice">
+                    <i class="homework-choice-swatch homework-status-correction-pending"></i><span>未完成改正</span>
+                </button>
+                <button onclick="setHomeworkStatus('all-correct')" class="homework-choice">
+                    <i class="homework-choice-swatch homework-status-all-correct"></i><span>全對</span>
+                </button>
+                <button onclick="setHomeworkStatus('corrected')" class="homework-choice">
+                    <i class="homework-choice-swatch homework-status-corrected"></i><span>完成改正</span>
+                </button>
+                <button onclick="setHomeworkStatus('late-completed')" class="homework-choice">
+                    <i class="homework-choice-swatch homework-status-late-completed"></i><span>遲交完成</span>
+                </button>
+            </div>
+            <label for="homework-late-completed-date" class="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700">
+                <span>遲交完成日期</span>
+                <input id="homework-late-completed-date" type="date" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-medium">
+            </label>
+            <p class="mt-1 text-xs text-slate-500">選擇「遲交完成」時會記錄此日期。</p>
+        </div>
+    </div>
+
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+            <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="text-lg font-black text-slate-800 mb-2">確認操作</h4>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">您確定要執行此操作嗎？</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                <button onclick="closeConfirmModal(true)" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-sm">確認刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <footer class="text-center text-xs text-slate-400 py-4 px-3">
+        功課狀態會保存在此瀏覽器；請定期備份重要資料。
+    </footer>
+
+    <script src="../js/students.js"></script>
+    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/app-core.js"></script>
+    <script src="../js/homework.js?v=homework-fit-table-1"></script>
+</body>
+</html>

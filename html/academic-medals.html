@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="學術獎章紀錄">
+    <title>學術獎章紀錄 | 課堂三合一</title>
+    <script>window.location.replace('index_20261126.html?tab=academic-medals');</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            navy: '#1e3a8a',
+                            teal: '#0d9488',
+                            bg: '#f1f5f9',
+                            card: '#ffffff'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="../app.css?v=academic-medals-1">
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+    <header class="bg-brand-navy text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2 font-bold text-lg sm:text-xl tracking-wide">
+                    <div class="w-9 h-9 rounded-xl bg-teal-500 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-chalkboard-user text-white"></i>
+                    </div>
+                    <span class="hidden sm:inline">課堂三合一</span>
+                </div>
+                <div id="form-selector" class="flex bg-blue-950/70 p-1 rounded-xl border border-blue-800 overflow-x-auto"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-blue-200 text-sm hidden md:inline">班別：</span>
+                <div id="class-selector" class="flex items-center gap-1.5 flex-wrap"></div>
+                <span id="header-class-info" class="hidden lg:inline-block font-bold text-blue-100 bg-blue-900 px-3 py-1 rounded-lg"></span>
+                <span id="current-academic-year" class="hidden">2026-2027</span>
+            </div>
+        </div>
+        <div class="bg-white text-slate-700 border-b border-slate-200 shadow-sm">
+            <nav class="max-w-7xl mx-auto px-2 sm:px-6 flex gap-1 sm:gap-3 py-1.5 justify-around sm:justify-start overflow-x-auto">
+                <a href="wheel.html" class="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50 whitespace-nowrap">
+                    <i class="fa-solid fa-dharmachakra"></i><span>課堂抽獎圈</span>
+                </a>
+                <a href="seating.html" class="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50 whitespace-nowrap">
+                    <i class="fa-solid fa-chair"></i><span>互動座位表</span>
+                </a>
+                <a href="behavior.html" class="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50 whitespace-nowrap">
+                    <i class="fa-solid fa-star-half-stroke"></i><span>獎罰記錄</span>
+                </a>
+                <a href="homework.html" class="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-500 hover:bg-blue-50 whitespace-nowrap">
+                    <i class="fa-solid fa-book-open"></i><span>功課記錄</span>
+                </a>
+                <a href="academic-medals.html" class="flex-1 sm:flex-none px-2 sm:px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-blue-50 text-brand-navy whitespace-nowrap">
+                    <i class="fa-solid fa-medal"></i><span>學術獎章紀錄</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6">
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6">
+            <div class="mb-5">
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-800 flex items-center gap-3">
+                    <i class="fa-solid fa-medal text-amber-500"></i>學術獎章紀錄
+                </h1>
+                <p class="text-sm text-slate-500 mt-1">功課全對及換領學術獎章的紀錄會自動同步。</p>
+            </div>
+
+            <div class="homework-table-wrap rounded-xl border border-slate-300">
+                <table class="homework-table academic-medal-table">
+                    <thead id="academic-medal-head"></thead>
+                    <tbody id="academic-medal-records"></tbody>
+                </table>
+            </div>
+            <p id="academic-medal-empty" class="hidden text-center py-12 text-slate-500">此級別及組別暫無學術獎章紀錄。</p>
+        </section>
+    </main>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <footer class="text-center text-xs text-slate-400 py-4 px-3">紀錄由功課狀態及獎罰換領資料自動整理。</footer>
+
+    <script src="../js/students.js"></script>
+    <script src="../js/app-core.js"></script>
+    <script src="../js/academic-medals.js?v=academic-medals-1"></script>
+</body>
+</html>

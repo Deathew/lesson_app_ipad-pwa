@@ -285,7 +285,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                 <div>
                     <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
-                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入班別及學號（例如 A01、B01），支援直接從 Excel 複製貼上</p>
                 </div>
                 <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
                     <i class="fa-solid fa-xmark"></i>
@@ -412,7 +412,8 @@
 
     <!-- 學生名單檔案 + 共用核心 + 本頁專屬邏輯 -->
     <script src="../js/students.js"></script>
-    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/student-display.js"></script>
+    <script src="../js/cloud-sync.js?v=student-names-1"></script>
     <script src="../js/app-core.js"></script>
     <script>
         // -----------------------------------------------------------------
@@ -543,7 +544,7 @@
                 ctx.strokeStyle = '#ffffff';
                 ctx.stroke();
 
-                // 繪製學生學號與姓名
+                // 繪製班別與學號
                 ctx.save();
                 ctx.translate(centerX, centerY);
                 ctx.rotate(startAngle + arcSize / 2);
@@ -554,7 +555,7 @@
                 // 根據人數動態調整字體大小
                 const fontSize = pool.length > 28 ? 11 : (pool.length > 18 ? 13 : 15);
                 ctx.font = `bold ${fontSize}px "Noto Sans TC"`;
-                ctx.fillText(`${formatStudentIdentifier(student)} ${student.name}`, radius - 16, 0);
+                ctx.fillText(window.getStudentDisplayLabel?.(student, appState) || formatStudentIdentifier(student), radius - 16, 0);
                 ctx.restore();
             });
         }
@@ -628,7 +629,7 @@
             saveWheelPickedState();
 
             // 顯示中獎彈窗
-            document.getElementById('winner-name').textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+            document.getElementById('winner-name').textContent = window.getStudentDisplayLabel?.(student, appState) || formatStudentIdentifier(student);
             document.getElementById('winner-score-display').textContent = `目前累積積分：${student.score > 0 ? '+' + student.score : student.score} 分`;
 
             // 渲染快捷加扣分按鈕
@@ -656,7 +657,7 @@
             recordStudentPoints([currentWinnerStudent.id], preset.label, preset.points);
             document.getElementById('winner-score-display').textContent = `最新累積積分：${currentWinnerStudent.score > 0 ? '+' + currentWinnerStudent.score : currentWinnerStudent.score} 分`;
             renderPickedList();
-            showToast(`已為 ${currentWinnerStudent.name} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
+            showToast(`已為 ${window.getStudentDisplayLabel?.(currentWinnerStudent, appState) || formatStudentIdentifier(currentWinnerStudent)} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
         }
 
         function setWheelMode(mode) {
@@ -699,7 +700,7 @@
                 return `<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-full bg-brand-navy text-white text-xs font-bold flex items-center justify-center">${wheelPickedIds.length - idx}</span>
-                        <span class="font-bold text-slate-800">${formatStudentIdentifier(st)} ${st.name}</span>
+                        <span class="font-bold text-slate-800">${window.getStudentDisplayLabel?.(st, appState) || formatStudentIdentifier(st)}</span>
                     </div>
                     <button onclick="openSingleStudentScoreModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold border border-teal-200">
                         加扣分 (${st.score >= 0 ? '+' + st.score : st.score})

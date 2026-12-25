@@ -18,24 +18,14 @@ const FORMS = [
     { id: 'S6', name: '中六' }
 ];
 
-// 香港常見學生中文姓名庫（用於初始化各班預設 22 名學生）
-const HK_SURNAMES = ['陳', '李', '張', '黃', '王', '何', '吳', '周', '林', '徐', '梁', '郭', '馬', '胡', '朱', '鄭', '謝', '劉', '葉', '羅', '鄧', '曾', '蔡', '蘇'];
-const HK_GIVEN_NAMES = [
-    '子軒', '梓晴', '俊傑', '嘉欣', '浩然', '樂瑤', '宇軒', '凱晴', '卓霖', '心怡',
-    '柏翹', '芷晴', '朗熙', '曉晴', '梓朗', '詩雅', '承恩', '思穎', '家豪', '美玲',
-    '文傑', '詠琳', '天朗', '可晴'
-];
-
 function generateDefaultStudents(seedOffset = 0, count = 22) {
     const list = [];
     for (let i = 1; i <= count; i++) {
         const num = String(i).padStart(2, '0');
-        const surname = HK_SURNAMES[(i + seedOffset) % HK_SURNAMES.length];
-        const given = HK_GIVEN_NAMES[(i * 3 + seedOffset) % HK_GIVEN_NAMES.length];
         list.push({
             id: 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) + '_' + i,
             number: num,
-            name: surname + given,
+            name: '',
             score: 0
         });
     }
@@ -47,7 +37,7 @@ function generateDefaultStudents(seedOffset = 0, count = 22) {
 // ---------------------------------------------------------------------
 
 // 解析單一班別的名單：支援字串區塊或陣列
-// 每行格式「學號 姓名」；只有姓名時自動編號 01、02…
+// 每行格式為「學號 姓名」；名稱用作學生顯示。
 function parseRosterBlock(block) {
     if (!block) return [];
     const lines = Array.isArray(block) ? block : String(block).split('\n');
@@ -72,7 +62,7 @@ function parseRosterBlock(block) {
             name = parts.join(' ');
         }
 
-        result.push({ number: number, name: name });
+        result.push({ number, name });
     });
 
     return result;
@@ -91,7 +81,7 @@ function buildStudentsFromRoster(entries) {
     return entries.map((entry, idx) => ({
         id: 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) + '_' + (idx + 1),
         number: entry.number,
-        name: entry.name,
+        name: entry.name || '',
         score: 0
     }));
 }
@@ -106,7 +96,7 @@ function createInitialState() {
         if (getSeedRoster(`${f.id}-E`)) sections.push('E');
         sections.forEach((sec, sIdx) => {
             const classKey = `${f.id}-${sec}`;
-            // 優先使用 students.js 的名單檔案；沒有才用預設姓名
+            // 優先使用 students.js 的名單檔案；沒有才建立班號名單
             const seedRoster = getSeedRoster(classKey);
             const students = seedRoster
                 ? buildStudentsFromRoster(seedRoster)
@@ -466,7 +456,7 @@ function openSingleStudentScoreModal(studentId, seatKey = null) {
     activeScoreTargetIds = [studentId];
     activeSeatKeyForModal = seatKey;
 
-    document.getElementById('score-modal-title').textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+    document.getElementById('score-modal-title').textContent = window.getStudentDisplayLabel?.(student, appState) || formatStudentIdentifier(student);
     document.getElementById('score-modal-subtitle').textContent = `目前累積積分：${student.score > 0 ? '+' + student.score : student.score} 分`;
 
     // 只有座位表頁面才有這組按鈕
@@ -515,7 +505,7 @@ function applyPresetScore(presetId) {
 
     const targetDesc = activeScoreTargetIds.length > 1
         ? `${activeScoreTargetIds.length} 位學生`
-        : getCurrentClass().students.find(s => s.id === activeScoreTargetIds[0])?.name;
+        : window.getStudentDisplayLabel?.(getCurrentClass().students.find(s => s.id === activeScoreTargetIds[0]), appState);
     showToast(`已為 ${targetDesc} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
 }
 
@@ -548,7 +538,7 @@ function recordStudentPoints(studentIds, reason, points) {
                 timestamp: timeStr,
                 studentId: st.id,
                 studentNumber: formatStudentIdentifier(st),
-                studentName: st.name,
+                studentName: st.name || '',
                 reason: reason,
                 points: points
             });
@@ -567,7 +557,7 @@ function openRosterModal() {
     const formName = FORMS.find(f => f.id === cls.form)?.name || cls.form;
     document.getElementById('roster-class-title').textContent = `${formName} ${cls.section} 班（合併名單）`;
 
-    const lines = cls.students.map(s => `${formatStudentIdentifier(s)} ${s.name}`).join('\n');
+    const lines = cls.students.map(s => `${formatStudentIdentifier(s)} ${s.name || ''}`.trim()).join('\n');
     document.getElementById('roster-textarea').value = lines;
     openModal('modal-roster');
 }
@@ -587,7 +577,7 @@ function saveRosterChanges() {
     const matchedStudentIds = new Set();
 
     lines.forEach((line, idx) => {
-        // 支援空格、Tab 或逗號分隔學號與姓名
+        // 支援班號及姓名；合併班別可用 A01 / B01 指定來源班。
         const parts = line.split(/[\s,\t]+/);
         let num = '';
         let name = '';
@@ -615,11 +605,11 @@ function saveRosterChanges() {
             name = parts[0];
         }
 
-        // 嘗試比對舊名單中相同學號或姓名的學生，以保留其積分與 ID
+        // 優先按班號配對，沒有時按姓名配對，以保留積分與 ID
         const candidates = oldStudents.filter(s => !matchedStudentIds.has(s.id)
             && (!sourceSection || getStudentSourceClass(s.id)?.section === sourceSection));
-        const existing = candidates.find(s => s.name === name && s.number === num)
-            || candidates.find(s => s.name === name)
+        const existing = candidates.find(s => s.number === num && s.name === name)
+            || candidates.find(s => s.name === name && name)
             || candidates.find(s => s.number === num);
         if (existing) {
             matchedStudentIds.add(existing.id);
@@ -630,7 +620,7 @@ function saveRosterChanges() {
             newStudents.push({
                 id: 'stu_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
                 number: num,
-                name: name,
+                name,
                 score: 0
             });
         }
@@ -714,21 +704,18 @@ function applyRosterSeed() {
         const matchedOldIds = new Set();
 
         const newStudents = entries.map((entry, idx) => {
-            // 先按學號配對，找不到再按姓名，以保留積分與 ID
+            // 優先按學號配對，以保留積分與 ID
             let old = oldStudents.find(s => !matchedOldIds.has(s.id) && s.number === entry.number);
-            if (!old) {
-                old = oldStudents.find(s => !matchedOldIds.has(s.id) && s.name === entry.name);
-            }
             if (old) {
                 matchedOldIds.add(old.id);
                 old.number = entry.number;
-                old.name = entry.name;
+                old.name = entry.name || '';
                 return old;
             }
             return {
                 id: 'stu_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
                 number: entry.number,
-                name: entry.name,
+                name: entry.name || '',
                 score: 0
             };
         });
@@ -808,13 +795,12 @@ function buildStudentsFileContent() {
     lines.push('// 課堂三合一 — 學生名單檔案');
     lines.push('//');
     lines.push('// 修改方法：');
-    lines.push('//   1. 每行一位學生，格式為「學號 姓名」（例如：01 陳大文）。');
-    lines.push('//   2. 只寫姓名也可以，系統會自動編號 01、02、03…');
-    lines.push('//   3. 每班用一對 backtick ` ` 包住，班別 key 格式為 "S1-A"。');
-    lines.push('//   4. 未列出的班別會保留原有名單；不想改的班別可以整段刪掉。');
-    lines.push('//   5. 改完後，在 App 的「學生名單」彈窗按「從 students.js 重新載入」。');
+    lines.push('//   1. 每行一位學生，格式為「學號 姓名」。');
+    lines.push('//   2. 每班用一對 backtick ` ` 包住，班別 key 格式為 "S1-A"。');
+    lines.push('//   3. 未列出的班別會保留原有名單；不想改的班別可以整段刪掉。');
+    lines.push('//   4. 改完後，在 App 的「學生名單」彈窗按「從 students.js 重新載入」。');
     lines.push('//      學生積分與座位會按學號自動保留。');
-    lines.push(`//   6. 本檔案由 App 於 ${stamp} 匯出，可直接再手動編輯。`);
+    lines.push(`//   5. 本檔案由 App 於 ${stamp} 匯出，可直接再手動編輯。`);
     lines.push('// =====================================================================');
     lines.push('');
     lines.push('window.STUDENT_ROSTERS = {');
@@ -831,12 +817,11 @@ function buildStudentsFileContent() {
 
             lines.push(`  "${key}": \``);
             cls.students.forEach(st => {
-                // 轉義反斜線、反引號與 ${，避免生成的檔案語法錯誤
-                const safeName = String(st.name)
+                const safeName = String(st.name || '')
                     .replace(/\\/g, '\\\\')
                     .replace(/`/g, '\\`')
                     .replace(/\$\{/g, '\\${');
-                lines.push(`${st.number} ${safeName}`);
+                lines.push(`${st.number} ${safeName}`.trim());
             });
             lines.push('`,');
             lines.push('');
@@ -917,7 +902,6 @@ function executeSchoolRollover() {
                         timestamp: new Date().toISOString().slice(0, 10),
                         studentId: 'SYSTEM',
                         studentNumber: '--',
-                        studentName: '系統升班紀錄',
                         reason: `升班至 ${newYear} 學年（積分已重置）`,
                         points: 0
                     });

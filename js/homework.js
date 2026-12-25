@@ -21,7 +21,9 @@ function loadHomeworkData() {
         const raw = localStorage.getItem(HOMEWORK_STORAGE_KEY);
         if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.groups && typeof parsed.groups === 'object') homeworkData = parsed;
+            if (parsed && parsed.groups && typeof parsed.groups === 'object') {
+                homeworkData = parsed;
+            }
         }
     } catch (error) {
         console.error('讀取功課記錄失敗', error);
@@ -53,12 +55,16 @@ function ensureHomeworkGroupByKey(key) {
     if (!homeworkData.groups[key]) {
         homeworkData.groups[key] = {
             assignments: createDefaultHomeworkAssignments('math1'),
-            statuses: {}
+            statuses: {},
+            bookStatuses: {}
         };
     }
     const group = homeworkData.groups[key];
     if (!Array.isArray(group.assignments)) group.assignments = [];
     if (!group.statuses || typeof group.statuses !== 'object') group.statuses = {};
+    if (!group.bookStatuses || typeof group.bookStatuses !== 'object' || Array.isArray(group.bookStatuses)) {
+        group.bookStatuses = {};
+    }
     return group;
 }
 
@@ -69,12 +75,13 @@ function ensureHomeworkGroup() {
 function getHomeworkBoardForGroupKey(key, boardId = 'math1') {
     const group = homeworkData.groups[key];
     if (!group) {
-        return { assignments: createDefaultHomeworkAssignments(boardId), statuses: {} };
+        return { assignments: createDefaultHomeworkAssignments(boardId), statuses: {}, bookStatuses: {} };
     }
     if (boardId === 'math1') return group;
     return group.boards?.[boardId] || {
         assignments: createDefaultHomeworkAssignments(boardId),
-        statuses: {}
+        statuses: {},
+        bookStatuses: {}
     };
 }
 
@@ -85,12 +92,16 @@ function ensureHomeworkBoardForGroupKey(key, boardId = 'math1') {
     if (!group.boards[boardId]) {
         group.boards[boardId] = {
             assignments: createDefaultHomeworkAssignments(boardId),
-            statuses: {}
+            statuses: {},
+            bookStatuses: {}
         };
     }
     const board = group.boards[boardId];
     if (!Array.isArray(board.assignments)) board.assignments = [];
     if (!board.statuses || typeof board.statuses !== 'object') board.statuses = {};
+    if (!board.bookStatuses || typeof board.bookStatuses !== 'object' || Array.isArray(board.bookStatuses)) {
+        board.bookStatuses = {};
+    }
     return board;
 }
 
@@ -367,7 +378,7 @@ function renderHomeworkBoard(boardId, cls = getCurrentClass()) {
     head.innerHTML = `<tr>
         <th class="homework-fixed-1">班別</th>
         <th class="homework-fixed-2">學號</th>
-        <th class="homework-fixed-3 text-center px-3">Name</th>
+        <th class="homework-fixed-3 text-center px-3">姓名</th>
         ${board.assignments.map(assignment => `<th class="homework-assignment-header">
             <div class="homework-assignment-title">
                 <span>${escapeHomeworkText(assignment.label)}</span>
@@ -408,7 +419,7 @@ function renderHomeworkBoard(boardId, cls = getCurrentClass()) {
         const studentId = escapeHomeworkText(student.id);
         const classLabel = escapeHomeworkText(getHomeworkClassLabel(student));
         const number = escapeHomeworkText(getHomeworkStudentNumber(student));
-        const name = escapeHomeworkText(student.name);
+        const studentName = escapeHomeworkText(student.name);
         const cells = board.assignments.map(assignment => {
             const record = getHomeworkCellRecord(board, student.id, assignment.id);
             const status = record.status;
@@ -416,7 +427,7 @@ function renderHomeworkBoard(boardId, cls = getCurrentClass()) {
             const lateCompletedDate = status === 'late-completed'
                 ? (record.completedDate || (record.completedTime ? record.selectedAt : ''))
                 : '';
-            const title = `${classLabel} ${number} ${name} · ${assignment.label} · ${statusInfo.label}${status === 'unsubmitted' && record.selectedAt ? ` · 未準時 ${record.selectedAt}` : ''}${lateCompletedDate ? ` · 完成日期 ${lateCompletedDate}` : ''}`;
+            const title = `${classLabel} ${number} ${studentName} · ${assignment.label} · ${statusInfo.label}${status === 'unsubmitted' && record.selectedAt ? ` · 未準時 ${record.selectedAt}` : ''}${lateCompletedDate ? ` · 完成日期 ${lateCompletedDate}` : ''}`;
             const unsubmittedNote = status === 'unsubmitted' && record.selectedAt
                 ? `<span class="homework-unsubmitted-label">未準時</span><span class="homework-unsubmitted-date">${escapeHomeworkText(record.selectedAt)}</span>`
                 : '';
@@ -430,14 +441,54 @@ function renderHomeworkBoard(boardId, cls = getCurrentClass()) {
                     onclick="handleHomeworkCellClick('${boardId}', '${studentId}', '${escapeHomeworkText(assignment.id)}')">${unsubmittedNote}${lateCompletedNote}</button>
             </td>`;
         }).join('');
+        const bookStatus = board.bookStatuses?.[student.id];
+        const bookClass = bookStatus === 'present'
+            ? 'homework-name-check-present'
+            : bookStatus === 'missing'
+                ? 'homework-name-check-missing'
+                : 'homework-name-check-unchecked';
+        const studentLabel = studentName || '—';
+        const studentContext = escapeHomeworkText(`${classLabel} ${number} ${studentName}`);
+        const bookLabel = bookStatus === 'present'
+            ? '有簿'
+            : bookStatus === 'missing'
+                ? '無簿'
+                : '未點算';
+        const studentIdentifierButton = `<button type="button"
+            class="homework-name-check ${bookClass}"
+            aria-label="${escapeHomeworkText(`${studentContext}：${bookLabel}；按一下切換點算狀態`)}"
+            title="${escapeHomeworkText(`${studentContext}：${bookLabel}；按一下切換`)}"
+            onclick="cycleHomeworkBookStatus('${boardId}', '${studentId}')">${studentLabel}</button>`;
         return `<tr>
             <td class="homework-fixed-1 text-center font-bold">${classLabel}</td>
             <td class="homework-fixed-2 text-center">${number}</td>
-            <td class="homework-fixed-3 px-3 font-medium text-center">${name}</td>
+            <td class="homework-fixed-3 homework-name-cell font-medium text-center">${studentIdentifierButton}</td>
             ${cells}
         </tr>`;
     }).join('');
     if (isHomeworkBoardFullscreen(boardId)) fitHomeworkTableToScreen(boardId);
+}
+
+function cycleHomeworkBookStatus(boardId, studentId) {
+    const board = ensureHomeworkBoard(boardId);
+    const current = board.bookStatuses[studentId];
+    if (current === 'present') {
+        board.bookStatuses[studentId] = 'missing';
+    } else if (current === 'missing') {
+        delete board.bookStatuses[studentId];
+    } else {
+        board.bookStatuses[studentId] = 'present';
+    }
+    saveHomeworkData();
+    renderHomeworkBoard(boardId);
+}
+
+function resetHomeworkBookStatuses(boardId = 'math1') {
+    const board = ensureHomeworkBoard(boardId);
+    board.bookStatuses = {};
+    saveHomeworkData();
+    renderHomeworkBoard(boardId);
+    showToast('已重新數簿，姓名格已重設為灰色', 'success');
 }
 
 function updateHomeworkContinuousUI(boardId) {

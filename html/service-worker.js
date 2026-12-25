@@ -1,4 +1,4 @@
-const CACHE_NAME = 'classroom-toolkit-pwa-v126';
+const CACHE_NAME = 'classroom-toolkit-pwa-v131';
 const APP_FILES = [
     './index_20261126.html',
     './manifest.webmanifest',
@@ -13,6 +13,7 @@ const APP_FILES = [
     './academic-medals.html',
     '../app.css',
     '../js/students.js',
+    '../js/student-display.js',
     '../js/supabase-config.js',
     '../js/supabase-cloud.js',
     '../js/app-core.js',

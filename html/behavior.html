@@ -181,7 +181,7 @@
                         <thead>
                             <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
                                 <th class="py-3 px-4 rounded-tl-xl">時間</th>
-                                <th class="py-3 px-4">學號及姓名</th>
+                                <th class="py-3 px-4">學生</th>
                                 <th class="py-3 px-4">獎罰項目</th>
                                 <th class="py-3 px-4">分數變動</th>
                                 <th class="py-3 px-4 rounded-tr-xl text-right">操作</th>
@@ -249,7 +249,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                 <div>
                     <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
-                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入學號和姓名（例如：01 陳同學），支援直接從 Excel 複製貼上</p>
                 </div>
                 <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
                     <i class="fa-solid fa-xmark"></i>
@@ -398,7 +398,8 @@
 
     <!-- 學生名單檔案 + 共用核心 + 本頁專屬邏輯 -->
     <script src="../js/students.js"></script>
-    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/student-display.js"></script>
+    <script src="../js/cloud-sync.js?v=student-names-1"></script>
     <script src="../js/app-core.js"></script>
     <script>
         // -----------------------------------------------------------------
@@ -448,7 +449,7 @@
                     </div>
 
                     <div class="text-center my-1">
-                        <div class="font-black text-base sm:text-lg text-slate-800 truncate">${st.name}</div>
+                        <div class="font-black text-base sm:text-lg text-slate-800 truncate">${window.getStudentDisplayLabel?.(st, appState) || formatStudentIdentifier(st)}</div>
                         <div class="mt-2 inline-block px-3 py-1 rounded-xl font-black text-base border ${scoreColor}">
                             ${st.score > 0 ? '+' + st.score : st.score} 分
                         </div>
@@ -465,7 +466,7 @@
             const filterSelect = document.getElementById('log-filter-student');
             const currentFilter = filterSelect.value;
             filterSelect.innerHTML = `<option value="ALL">顯示全班紀錄 (${cls.logs.length})</option>` +
-                cls.students.map(s => `<option value="${s.id}">${formatStudentIdentifier(s)} ${s.name}</option>`).join('');
+                cls.students.map(s => `<option value="${s.id}">${window.getStudentDisplayLabel?.(s, appState) || formatStudentIdentifier(s)}</option>`).join('');
             if (cls.students.some(s => s.id === currentFilter)) {
                 filterSelect.value = currentFilter;
             }
@@ -553,7 +554,7 @@
                 const isGift = log.type === 'gift';
                 return `<tr class="hover:bg-slate-50">
                     <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${log.timestamp}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${formatLogStudentIdentifier(log)} ${log.studentName}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${getBehaviorLogStudentLabel(log, cls)}</td>
                     <td class="py-3 px-4 text-slate-700">${log.reason}</td>
                     <td class="py-3 px-4">
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
@@ -590,6 +591,13 @@
             showToast('已撤銷該筆紀錄並還原積分', 'info');
         }
 
+        function getBehaviorLogStudentLabel(log, cls = getCurrentClass()) {
+            const student = cls.students.find(item => item.id === log.studentId);
+            if (student) return window.getStudentDisplayLabel?.(student, appState) || `${formatLogStudentIdentifier(log)} ${student.name || ''}`;
+            const form = cls.form || appState.currentForm;
+            return `${form}-${cls.section} ${formatLogStudentIdentifier(log)} ${log.studentName || ''}`.trim();
+        }
+
         function confirmClearLogs() {
             showConfirm('清空獎罰日誌', '確定要清空此合併班的歷史獎罰文字日誌嗎？（學生目前的累積總分將會保留）', () => {
                 clearCurrentGroupLogs();
@@ -606,18 +614,18 @@
             let csv = '\uFEFF'; // UTF-8 BOM
             csv += `學年,${appState.academicYear},班別,${formName}${cls.section}班\n\n`;
             csv += '--- 學生積分總表 ---\n';
-            csv += '學號,姓名,累積總分,獎勵次數,懲罰次數\n';
+            csv += '班別,學號,姓名,累積總分,獎勵次數,懲罰次數\n';
 
             cls.students.forEach(st => {
                 const posCount = cls.logs.filter(l => l.studentId === st.id && l.points > 0).length;
                 const negCount = cls.logs.filter(l => l.studentId === st.id && l.points < 0).length;
-                csv += `"${formatStudentIdentifier(st)}","${st.name}",${st.score},${posCount},${negCount}\n`;
+                csv += `"${formName}${cls.section}班","${formatStudentIdentifier(st)}","${st.name || ''}",${st.score},${posCount},${negCount}\n`;
             });
 
             csv += '\n--- 詳細獎罰紀錄日誌 ---\n';
-            csv += '時間,學號,姓名,獎罰項目,分數變動\n';
+            csv += '時間,班別,學號,姓名,獎罰項目,分數變動\n';
             cls.logs.forEach(l => {
-                csv += `"${l.timestamp}","${formatLogStudentIdentifier(l)}","${l.studentName}","${l.reason}",${l.points}\n`;
+                csv += `"${l.timestamp}","${formName}${cls.section}班","${formatLogStudentIdentifier(l)}","${l.studentName || ''}","${l.reason}",${l.points}\n`;
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

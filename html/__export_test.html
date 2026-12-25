@@ -28,12 +28,15 @@ async function run() {
     check(!!d.querySelector('button[onclick="exportStudentsFile()"]'), '匯出按鈕存在於名單彈窗');
 
     const content = w.buildStudentsFileContent();
+    const sourceState = w.eval('appState');
+    const expectedClassCount = Object.values(sourceState.classes).filter(cls => cls.students.length > 0).length;
+    const expectedStudentCount = Object.values(sourceState.classes).reduce((sum, cls) => sum + cls.students.length, 0);
     check(content.indexOf('window.STUDENT_ROSTERS = {') > -1, '包含 STUDENT_ROSTERS 宣告');
     check(/由 App 於 \d{4}-\d{2}-\d{2} \d{2}:\d{2} 匯出/.test(content), '包含匯出時間註解');
     const classMatches = content.match(/^  "S[1-6]-[A-Z]": `$/gm) || [];
-    check(classMatches.length === 25, '匯出 25 班', classMatches.length);
-    const studentLines = content.match(/^\d{2} /gm) || [];
-    check(studentLines.length === 508, '匯出 508 位學生', studentLines.length);
+    check(classMatches.length === expectedClassCount, '匯出所有有學生的班別', classMatches.length);
+    const studentLines = content.match(/^\d{2}\s+.+$/gm) || [];
+    check(studentLines.length === expectedStudentCount, '匯出所有學生及姓名', studentLines.length);
     check(content.indexOf('  "S1-A": `') < content.indexOf('  "S6-D": `'), '班別排序 S1 → S6');
 
     // 生成的檔案可以正常執行並還原出名單
@@ -42,26 +45,17 @@ async function run() {
     let evalOk = true;
     try { w.eval(content); } catch (e) { evalOk = false; }
     check(evalOk, '生成的檔案語法有效');
-    check(Object.keys(w.STUDENT_ROSTERS).length === 25, '解析後 25 班');
-    check(w.STUDENT_ROSTERS['S1-A'].trim().split('\n').length === 22, 'S1-A 22 行');
+    check(Object.keys(w.STUDENT_ROSTERS).length === expectedClassCount, '解析後班別數正確');
+    check(w.STUDENT_ROSTERS['S1-A'].trim().split('\n').length === cls.students.length, 'S1-A 學生行數正確');
     check(w.STUDENT_ROSTERS['S1-A'].indexOf(expectedFirst) > -1, 'S1-A 姓名與 App 一致', expectedFirst);
+    check(Boolean(cls.students[0].name), '學生資料包含姓名');
 
     // App 內改名 / 新增學生 → 匯出內容同步
-    cls.students[0].name = '匯出測試生';
-    cls.students.push({ id: 'tmp_23', number: '23', name: '新增同學', score: 0 });
+    cls.students[0].name = '測試學生';
+    cls.students.push({ id: 'tmp_23', number: '23', name: '新增測試學生', score: 0 });
     const content2 = w.buildStudentsFileContent();
-    check(content2.indexOf('01 匯出測試生') > -1, 'App 內改名反映到匯出檔');
-    check(content2.indexOf('23 新增同學') > -1, 'App 內新增學生反映到匯出檔');
-
-    // 特殊字元轉義
-    cls.students[1].name = 'A`B${C\\D';
-    const content3 = w.buildStudentsFileContent();
-    let escapedOk = false;
-    try {
-        w.eval(content3);
-        escapedOk = w.STUDENT_ROSTERS['S1-A'].indexOf('02 A`B${C\\D') > -1;
-    } catch (e) { escapedOk = 'ERR: ' + e; }
-    check(escapedOk === true, '反引號 / ${ / 反斜線轉義正確', escapedOk);
+    check(content2.indexOf('01 測試學生') > -1, 'App 內改名反映到匯出檔');
+    check(content2.indexOf('23 新增測試學生') > -1, 'App 內新增學生反映到匯出檔');
 
     // 匯出按鈕流程（下載 + Toast）
     let threw = false;

@@ -507,8 +507,8 @@
                                         <th class="py-2 px-3">排名</th>
                                         <th class="py-2 px-3">班別／組別</th>
                                         <th class="py-2 px-3">學號</th>
-                                        <th class="py-2 px-3">姓名</th>
-                                        <th class="py-2 px-3 text-right">分數</th>
+                                         <th class="py-2 px-3">姓名</th>
+                                         <th class="py-2 px-3 text-right">分數</th>
                                     </tr>
                                 </thead>
                                 <tbody id="leaderboard-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -548,6 +548,9 @@
                         <button type="button" onclick="resetHomeworkStatuses('math1')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-rotate-left"></i><span>重設狀態</span>
                         </button>
+                        <button type="button" onclick="resetHomeworkBookStatuses('math1')" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-book-open"></i><span>重新數簿</span>
+                        </button>
                         <button id="homework-continuous-toggle-math1" type="button" onclick="toggleHomeworkContinuousMode('math1')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-hand-pointer"></i><span>連續點選：關</span>
                         </button>
@@ -580,6 +583,9 @@
                         </button>
                         <button type="button" onclick="resetHomeworkStatuses('math2')" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-rotate-left"></i><span>重設狀態</span>
+                        </button>
+                        <button type="button" onclick="resetHomeworkBookStatuses('math2')" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-book-open"></i><span>重新數簿</span>
                         </button>
                         <button id="homework-continuous-toggle-math2" type="button" onclick="toggleHomeworkContinuousMode('math2')" aria-pressed="false" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-hand-pointer"></i><span>連續點選：關</span>
@@ -888,14 +894,14 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                 <div>
                     <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
-                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入學號和姓名（例如：01 陳同學），支援直接從 Excel 複製貼上</p>
                 </div>
                 <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <textarea id="roster-textarea" rows="12" class="w-full flex-1 bg-slate-50 border border-slate-300 rounded-2xl p-4 font-mono text-sm leading-relaxed focus:outline-none focus:border-teal-500" placeholder="01 陳大文&#10;02 李小美&#10;03 張志明"></textarea>
+            <textarea id="roster-textarea" rows="12" class="w-full flex-1 bg-slate-50 border border-slate-300 rounded-2xl p-4 font-mono text-sm leading-relaxed focus:outline-none focus:border-teal-500" placeholder="A01 陳同學&#10;A02 李同學&#10;B01 張同學"></textarea>
 
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <button onclick="deleteCurrentClass()" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-bold">
@@ -1068,10 +1074,11 @@
     <!-- JavaScript 核心邏輯                                                   -->
     <!-- ===================================================================== -->
     <script src="../js/students.js"></script>
+    <script src="../js/student-display.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../js/supabase-config.js"></script>
     <script src="../js/supabase-cloud.js"></script>
-    <script src="../js/cloud-sync.js?v=group-sync-pending-1"></script>
+    <script src="../js/cloud-sync.js?v=student-names-1"></script>
     <script>
         // -----------------------------------------------------------------
         // 1. 預設資料與狀態管理 (State & LocalStorage)
@@ -1086,24 +1093,14 @@
             { id: 'S6', name: '中六' }
         ];
 
-        // 香港常見學生中文姓名庫（用於初始化各班預設 22 名學生）
-        const HK_SURNAMES = ['陳', '李', '張', '黃', '王', '何', '吳', '周', '林', '徐', '梁', '郭', '馬', '胡', '朱', '鄭', '謝', '劉', '葉', '羅', '鄧', '曾', '蔡', '蘇'];
-        const HK_GIVEN_NAMES = [
-            '子軒', '梓晴', '俊傑', '嘉欣', '浩然', '樂瑤', '宇軒', '凱晴', '卓霖', '心怡',
-            '柏翹', '芷晴', '朗熙', '曉晴', '梓朗', '詩雅', '承恩', '思穎', '家豪', '美玲',
-            '文傑', '詠琳', '天朗', '可晴'
-        ];
-
         function generateDefaultStudents(seedOffset = 0, count = 22) {
             const list = [];
             for (let i = 1; i <= count; i++) {
                 const num = String(i).padStart(2, '0');
-                const surname = HK_SURNAMES[(i + seedOffset) % HK_SURNAMES.length];
-                const given = HK_GIVEN_NAMES[(i * 3 + seedOffset) % HK_GIVEN_NAMES.length];
                 list.push({
                     id: 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) + '_' + i,
                     number: num,
-                    name: surname + given,
+                    name: '',
                     score: 0
                 });
             }
@@ -1132,7 +1129,7 @@
                         ? rosterEntries.map((entry, idx) => ({
                             id: 'stu_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) + '_' + idx,
                             number: entry.number,
-                            name: entry.name,
+                            name: entry.name || '',
                             score: 0
                         }))
                         : generateDefaultStudents(fIdx * 5 + sIdx * 2, 22);
@@ -1292,6 +1289,20 @@
             if (!student) return '';
             const sourceClass = getStudentSourceClass(student);
             return `${sourceClass ? sourceClass.section : ''}${String(student.number).padStart(2, '0')}`;
+        }
+
+        function formatStudentLabel(student) {
+            return window.getStudentDisplayLabel?.(student, appState) || formatStudentIdentifier(student);
+        }
+
+        function formatLogStudentLabel(log) {
+            const sourceClass = getStudentSourceClass(log?.studentId);
+            const form = sourceClass?.form || appState.currentForm;
+            const section = sourceClass?.section || appState.currentClassKey?.split('-').slice(1).join('-') || '';
+            const classLabel = section ? `${form}-${section}` : form;
+            const student = sourceClass?.students.find(item => item.id === log?.studentId);
+            const studentName = log?.studentName || student?.name || '';
+            return `${classLabel} ${formatLogStudentIdentifier(log)}${studentName ? ` ${studentName}` : ''}`.trim();
         }
 
         function formatLogStudentIdentifier(log) {
@@ -1703,7 +1714,7 @@
                         });
                         const name = document.createElement('span');
                         name.className = 'min-w-0 break-words';
-                        name.textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+                        name.textContent = formatStudentLabel(student);
                         label.append(checkbox, name);
                         studentList.appendChild(label);
                     });
@@ -1732,7 +1743,7 @@
                         selectedStudents.forEach(student => {
                             const name = document.createElement('span');
                             name.className = 'rounded-md bg-teal-50 px-2 py-1 text-sm font-medium text-teal-800';
-                            name.textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+                            name.textContent = formatStudentLabel(student);
                             selectedNames.appendChild(name);
                         });
                     } else {
@@ -1790,7 +1801,7 @@
                         });
                         const name = document.createElement('span');
                         name.className = 'min-w-0 break-words';
-                        name.textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+                        name.textContent = formatStudentLabel(student);
                         label.append(checkbox, name);
                         absentList.appendChild(label);
                     });
@@ -2574,7 +2585,7 @@
                 ctx.strokeStyle = '#ffffff';
                 ctx.stroke();
 
-                // 繪製學生姓名或組別名稱
+                // 繪製學生班別／學號或組別名稱
                 ctx.save();
                 ctx.translate(centerX, centerY);
                 ctx.rotate(startAngle + arcSize / 2);
@@ -2587,7 +2598,7 @@
                 ctx.font = `bold ${fontSize}px "Noto Sans TC"`;
                 const label = wheelMode === 'groups'
                     ? `第${student.groupNumber}組`
-                    : `${formatStudentIdentifier(student)} ${student.name}`;
+                    : formatStudentLabel(student);
                 ctx.fillText(label, radius - 16, 0);
                 ctx.restore();
             });
@@ -2669,7 +2680,7 @@
             saveWheelPickedState();
 
             // 顯示中獎彈窗
-            document.getElementById('winner-name').textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+            document.getElementById('winner-name').textContent = formatStudentLabel(student);
             document.getElementById('winner-score-display').textContent = `目前累積積分：${student.score > 0 ? '+' + student.score : student.score} 分`;
 
             // 渲染快捷加扣分按鈕
@@ -2726,7 +2737,7 @@
             list.replaceChildren();
             outcomeActions.classList.toggle('hidden', !selectedStudent);
             selection.textContent = selectedStudent
-                ? `已選擇：${formatStudentIdentifier(selectedStudent)} ${selectedStudent.name}`
+                ? `已選擇：${formatStudentLabel(selectedStudent)}`
                 : '請選擇回答同學';
 
             if (selectedStudent) {
@@ -2762,7 +2773,7 @@
                         button.style.color = '#334155';
                     }
                 });
-                button.textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+                button.textContent = formatStudentLabel(student);
                 button.addEventListener('click', () => {
                     selectedGroupAnswerStudentId = student.id;
                     renderGroupAnswerStudents();
@@ -2799,7 +2810,7 @@
             }
 
             const outcome = isCorrect ? '答對' : '答錯';
-            const reason = `第 ${group.groupNumber} 組${outcome}答案（回答：${formatStudentIdentifier(respondent)} ${respondent.name}）`;
+            const reason = `第 ${group.groupNumber} 組${outcome}答案（回答：${formatStudentLabel(respondent)}）`;
             let toastMessage;
             if (isCorrect) {
                 const respondentPoints = Number(getGroupAnswerPreset(true, true).points);
@@ -2829,7 +2840,7 @@
             const student = currentGroupWinner?.students.find(item => item.id === selectedGroupAnswerStudentId);
             closeModal('modal-group-winner');
             if (student) {
-                showToast(`請 ${formatStudentIdentifier(student)} ${student.name} 回答`, 'info');
+                showToast(`請 ${formatStudentLabel(student)} 回答`, 'info');
             }
         }
 
@@ -2840,7 +2851,7 @@
 
             recordStudentPoints([currentWinnerStudent.id], preset.label, preset.points);
             document.getElementById('winner-score-display').textContent = `最新累積積分：${currentWinnerStudent.score > 0 ? '+' + currentWinnerStudent.score : currentWinnerStudent.score} 分`;
-            showToast(`已為 ${currentWinnerStudent.name} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
+            showToast(`已為 ${formatStudentLabel(currentWinnerStudent)} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
         }
 
         function setWheelMode(mode) {
@@ -2904,7 +2915,7 @@
                 return `<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <div class="flex items-center gap-3">
                         <span class="w-7 h-7 rounded-full bg-brand-navy text-white text-xs font-bold flex items-center justify-center">${wheelPickedIds.length - idx}</span>
-                        <span class="font-bold text-slate-800">${formatStudentIdentifier(st)} ${st.name}</span>
+                        <span class="font-bold text-slate-800">${formatStudentLabel(st)}</span>
                     </div>
                     <button onclick="openSingleStudentScoreModal('${st.id}')" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 text-xs font-bold border border-teal-200">
                         加扣分 (${st.score >= 0 ? '+' + st.score : st.score})
@@ -3506,7 +3517,7 @@
                                   <span class="flex items-center gap-1">${isMultiSelectMode ? `<i class="fa-${isSelectedForScoring ? 'solid' : 'regular'} fa-square-check text-teal-600"></i>` : ''}${scoreBadge}</span>
                             </div>
                             <div class="font-black text-sm sm:text-base text-slate-800 truncate mt-1 text-center">
-                                ${student.name}
+                                ${formatStudentLabel(student)}
                             </div>
                         </div>`;
                     } else {
@@ -3535,7 +3546,7 @@
                     const isSel = swapSourceSeatKey === `unassigned:${st.id}`;
                     return `<button onclick="selectUnassignedStudent('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                         isSel ? 'bg-teal-600 text-white border-teal-600 shadow' : 'bg-white text-slate-700 border-slate-300 hover:border-teal-500'
-                    }">${formatStudentIdentifier(st)} ${st.name}</button>`;
+                    }">${formatStudentLabel(st)}</button>`;
                 }).join('');
             }
             renderBehaviorView();
@@ -3605,7 +3616,7 @@
                 return;
             }
             swapSourceSeatKey = `unassigned:${studentId}`;
-            document.getElementById('swap-selected-name').textContent = `${formatStudentIdentifier(st)} ${st.name}`;
+            document.getElementById('swap-selected-name').textContent = formatStudentLabel(st);
             document.getElementById('swap-status-banner').classList.remove('hidden');
             renderSeatingPlan();
         }
@@ -3793,7 +3804,7 @@
             }
             const currentFilter = filterSelect.value;
             filterSelect.innerHTML = `<option value="ALL">顯示全班紀錄 (${cls.logs.length})</option>` +
-                cls.students.map(s => `<option value="${s.id}">${formatStudentIdentifier(s)} ${s.name}</option>`).join('');
+                cls.students.map(s => `<option value="${s.id}">${formatStudentLabel(s)}</option>`).join('');
             if (cls.students.some(s => s.id === currentFilter)) {
                 filterSelect.value = currentFilter;
             }
@@ -3887,7 +3898,7 @@
                     : [rank, entry.classLabel || '—', entry.number || '—', entry.name || '—', `${entry.score > 0 ? '+' : ''}${entry.score}`];
                 values.forEach((value, cellIndex) => {
                     const cell = document.createElement('td');
-                    cell.className = cellIndex === 4 ? 'py-1.5 px-3 text-right font-bold text-slate-800' : 'py-1.5 px-3 text-slate-700';
+                    cell.className = cellIndex === values.length - 1 ? 'py-1.5 px-3 text-right font-bold text-slate-800' : 'py-1.5 px-3 text-slate-700';
                     cell.textContent = String(value);
                     row.appendChild(cell);
                 });
@@ -4121,7 +4132,7 @@
             renderLeaderboardRows(cls.students.map(student => ({
                 classLabel: getStudentSourceClass(student) ? formatLeaderboardClass(getStudentSourceClass(student)) : '',
                 number: formatStudentIdentifier(student),
-                name: student.name,
+                name: student.name || '',
                 score: scores.get(student.id) || 0
             })), '目前班別沒有學生資料');
         }
@@ -4371,7 +4382,7 @@
                 return [{
                 classLabel: getStudentSourceClass(student) ? formatLeaderboardClass(getStudentSourceClass(student)) : '',
                     number: formatStudentIdentifier(student),
-                    name: student.name,
+                    name: student.name || '',
                     score: scoreRecord.score
                 }];
             });
@@ -4482,7 +4493,7 @@
             activeScoreTargetIds = [studentId];
             activeSeatKeyForModal = seatKey;
 
-            document.getElementById('score-modal-title').textContent = `${formatStudentIdentifier(student)} ${student.name}`;
+            document.getElementById('score-modal-title').textContent = formatStudentLabel(student);
             document.getElementById('score-modal-subtitle').textContent = `目前累積積分：${student.score > 0 ? '+' + student.score : student.score} 分`;
             document.getElementById('score-student-history').classList.remove('hidden');
             document.getElementById('student-group-settings-entry').classList.remove('hidden');
@@ -4507,7 +4518,7 @@
             activeGroupTargetStudentId = studentId;
             groupSettingsReturnSeatKey = activeSeatKeyForModal;
             document.getElementById('group-settings-student-name').textContent =
-                `${formatStudentIdentifier(student)} ${student.name}`;
+                formatStudentLabel(student);
             document.getElementById('group-settings-score').textContent =
                 `目前積分：${student.score > 0 ? '+' + student.score : student.score} 分（分組設定不會更改積分）`;
             document.getElementById('student-group-number').value = student.groupNumber || '';
@@ -4614,7 +4625,7 @@
             const st = cls.students.find(s => s.id === stuId);
             
             swapSourceSeatKey = activeSeatKeyForModal;
-            document.getElementById('swap-selected-name').textContent = st ? `${formatStudentIdentifier(st)} ${st.name}` : '空位';
+            document.getElementById('swap-selected-name').textContent = st ? formatStudentLabel(st) : '空位';
             document.getElementById('swap-status-banner').classList.remove('hidden');
             
             closeModal('modal-score');
@@ -4663,7 +4674,7 @@
             
             const targetDesc = activeScoreTargetIds.length > 1 
                 ? `${activeScoreTargetIds.length} 位學生` 
-                : getCurrentClass().students.find(s => s.id === activeScoreTargetIds[0])?.name;
+                : formatStudentLabel(getCurrentClass().students.find(s => s.id === activeScoreTargetIds[0]));
             showToast(`已為 ${targetDesc} 記錄「${preset.label}」(${preset.points > 0 ? '+' + preset.points : preset.points})`, 'success');
         }
 
@@ -4700,7 +4711,7 @@
                         timestamp: timeStr,
                         studentId: st.id,
                         studentNumber: formatStudentIdentifier(st),
-                        studentName: st.name,
+                        studentName: st.name || '',
                         reason: reason,
                         points: studentPoints
                     });
@@ -4732,7 +4743,7 @@
                 const isGift = log.type === 'gift';
                 return `<tr class="hover:bg-slate-50">
                     <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${log.timestamp}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${formatLogStudentIdentifier(log)} ${log.studentName}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${formatLogStudentLabel(log)}</td>
                     <td class="py-3 px-4 text-slate-700">${log.reason}</td>
                     <td class="py-3 px-4">
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
@@ -4787,18 +4798,18 @@
             let csv = '\uFEFF'; // UTF-8 BOM
             csv += `學年,${appState.academicYear},班別,${formName}${cls.section}班\n\n`;
             csv += '--- 學生積分總表 ---\n';
-            csv += '學號,姓名,累積總分,獎勵次數,懲罰次數\n';
+            csv += '班別,學號,姓名,累積總分,獎勵次數,懲罰次數\n';
 
             cls.students.forEach(st => {
                 const posCount = cls.logs.filter(l => l.studentId === st.id && l.points > 0).length;
                 const negCount = cls.logs.filter(l => l.studentId === st.id && l.points < 0).length;
-                csv += `"${formatStudentIdentifier(st)}","${st.name}",${st.score},${posCount},${negCount}\n`;
+                csv += `"${formName}${cls.section}班","${formatStudentIdentifier(st)}","${st.name || ''}",${st.score},${posCount},${negCount}\n`;
             });
 
             csv += '\n--- 詳細獎罰紀錄日誌 ---\n';
-            csv += '時間,學號,姓名,獎罰項目,分數變動\n';
+            csv += '時間,班別,學號,姓名,獎罰項目,分數變動\n';
             cls.logs.forEach(l => {
-                csv += `"${l.timestamp}","${formatLogStudentIdentifier(l)}","${l.studentName}","${l.reason}",${l.points}\n`;
+                csv += `"${l.timestamp}","${formName}${cls.section}班","${formatLogStudentIdentifier(l)}","${l.studentName || ''}","${l.reason}",${l.points}\n`;
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -5075,7 +5086,7 @@
             const formName = FORMS.find(f => f.id === cls.form)?.name || cls.form;
             document.getElementById('roster-class-title').textContent = `${formName} ${cls.section} 班（合併名單）`;
 
-            const lines = cls.students.map(s => `${formatStudentIdentifier(s)} ${s.name}`).join('\n');
+            const lines = cls.students.map(s => `${formatStudentIdentifier(s)} ${s.name || ''}`.trim()).join('\n');
             document.getElementById('roster-textarea').value = lines;
             openModal('modal-roster');
         }
@@ -5102,7 +5113,7 @@
             const destinationByStudent = new Map();
 
             lines.forEach((line, idx) => {
-                // 支援空格、Tab 或逗號分隔學號與姓名
+                // 支援班號及姓名；合併班別可用 A01 / B01 指定來源班。
                 const parts = line.split(/[\s,\t]+/);
                 let num = '';
                 let name = '';
@@ -5130,11 +5141,11 @@
                     name = parts[0];
                 }
 
-                // 嘗試比對舊名單中相同學號或姓名的學生，以保留其積分與 ID
+                // 優先按班號配對，以保留積分與 ID
                 const candidates = oldStudents.filter(s => !matchedStudents.has(s)
                     && (!sourceSection || sourceByStudent.get(s)?.section === sourceSection));
-                const existing = candidates.find(s => s.name === name && s.number === num)
-                    || candidates.find(s => s.name === name)
+                const existing = candidates.find(s => s.number === num && s.name === name)
+                    || candidates.find(s => s.name === name && name)
                     || candidates.find(s => s.number === num);
                 if (existing) {
                     matchedStudents.add(existing);
@@ -5148,7 +5159,7 @@
                     const student = {
                         id: 'stu_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).substr(2, 4),
                         number: num,
-                        name: name,
+                        name,
                         score: 0
                     };
                     newStudents.push(student);
@@ -5235,12 +5246,12 @@
                                 if (old) {
                                     usedIds.add(old.id);
                                     old.number = entry.number;
-                                    old.name = entry.name;
+                                    old.name = entry.name || '';
                                     return old;
                                 }
                                 return {
                                     id: 'stu_' + Date.now() + '_' + index + '_' + Math.random().toString(36).slice(2, 6),
-                                    number: entry.number, name: entry.name, score: 0
+                                    number: entry.number, name: entry.name || '', score: 0
                                 };
                             });
                             cls.students = students;
@@ -5338,7 +5349,6 @@
                                 timestamp: new Date().toISOString().slice(0, 10),
                                 studentId: 'SYSTEM',
                                 studentNumber: '--',
-                                studentName: '系統升班紀錄',
                                 reason: `升班至 ${newYear} 學年（積分已重置）`,
                                 points: 0
                             });
@@ -5509,8 +5519,8 @@
             switchTab(supportedTabs.includes(requestedTab) ? requestedTab : 'wheel');
         };
     </script>
-    <script src="../js/homework.js?v=homework-fit-table-1"></script>
-    <script src="../js/academic-medals.js?v=drive-json-1"></script>
+    <script src="../js/homework.js?v=student-names-2"></script>
+    <script src="../js/academic-medals.js?v=student-names-1"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

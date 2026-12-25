@@ -283,7 +283,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                 <div>
                     <h3 class="text-xl font-black text-slate-800">管理學生名單 — <span id="roster-class-title" class="text-brand-navy">中一 A 班</span></h3>
-                    <p class="text-xs text-slate-500 mt-0.5">每行輸入一位學生，格式為「學號 姓名」（例如：01 陳大文），支援直接從 Excel 複製貼上</p>
+                    <p class="text-xs text-slate-500 mt-0.5">每行輸入班別及學號（例如 A01、B01），支援直接從 Excel 複製貼上</p>
                 </div>
                 <button onclick="closeModal('modal-roster')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500">
                     <i class="fa-solid fa-xmark"></i>
@@ -410,7 +410,8 @@
 
     <!-- 學生名單檔案 + 共用核心 + 本頁專屬邏輯 -->
     <script src="../js/students.js"></script>
-    <script src="../js/cloud-sync.js?v=drive-json-2"></script>
+    <script src="../js/student-display.js"></script>
+    <script src="../js/cloud-sync.js?v=student-names-1"></script>
     <script src="../js/app-core.js"></script>
     <script>
         // -----------------------------------------------------------------
@@ -485,7 +486,7 @@
                                 ${scoreBadge}
                             </div>
                             <div class="font-black text-sm sm:text-base text-slate-800 truncate mt-1 text-center">
-                                ${student.name}
+                                 ${window.getStudentDisplayLabel?.(student, appState) || formatStudentIdentifier(student)}
                             </div>
                         </div>`;
                     } else {
@@ -514,7 +515,7 @@
                     const isSel = swapSourceSeatKey === `unassigned:${st.id}`;
                     return `<button onclick="selectUnassignedStudent('${st.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                         isSel ? 'bg-teal-600 text-white border-teal-600 shadow' : 'bg-white text-slate-700 border-slate-300 hover:border-teal-500'
-                    }">${formatStudentIdentifier(st)} ${st.name}</button>`;
+                    }">${window.getStudentDisplayLabel?.(st, appState) || formatStudentIdentifier(st)}</button>`;
                 }).join('');
             }
         }
@@ -567,7 +568,7 @@
             const st = getCurrentClass().students.find(s => s.id === studentId);
             if (!st) return;
             swapSourceSeatKey = `unassigned:${studentId}`;
-            document.getElementById('swap-selected-name').textContent = `${formatStudentIdentifier(st)} ${st.name}`;
+            document.getElementById('swap-selected-name').textContent = window.getStudentDisplayLabel?.(st, appState) || formatStudentIdentifier(st);
             document.getElementById('swap-status-banner').classList.remove('hidden');
             renderSeatingPlan();
         }
@@ -663,7 +664,7 @@
             const st = cls.students.find(s => s.id === stuId);
 
             swapSourceSeatKey = activeSeatKeyForModal;
-            document.getElementById('swap-selected-name').textContent = st ? `${formatStudentIdentifier(st)} ${st.name}` : '空位';
+            document.getElementById('swap-selected-name').textContent = st ? (window.getStudentDisplayLabel?.(st, appState) || formatStudentIdentifier(st)) : '空位';
             document.getElementById('swap-status-banner').classList.remove('hidden');
 
             closeModal('modal-score');

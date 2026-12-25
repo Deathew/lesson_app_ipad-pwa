@@ -110,7 +110,7 @@ function renderAcademicMedalPage() {
     thead.innerHTML = `<tr>
         <th class="homework-fixed-1">班別</th>
         <th class="homework-fixed-2">學號</th>
-        <th class="homework-fixed-3 text-center px-3">Name</th>
+        <th class="homework-fixed-3 text-center px-3">姓名</th>
         ${Array.from({ length: medalColumnCount }, (_, index) => `<th class="academic-medal-header">🏅 ${index + 1}</th>`).join('')}
     </tr>`;
 
@@ -138,7 +138,7 @@ function renderAcademicMedalPage() {
         return `<tr>
             <td class="homework-fixed-1 text-center font-bold">${escapeMedalText(classLabel)}</td>
             <td class="homework-fixed-2 text-center">${escapeMedalText(String(student.number).replace(/^0+(?=\d)/, ''))}</td>
-            <td class="homework-fixed-3 px-3 font-medium text-center">${escapeMedalText(student.name)}</td>
+            <td class="homework-fixed-3 px-3 font-medium text-center">${escapeMedalText(student.name || '')}</td>
             ${medalCells}
         </tr>`;
     }).join('');

@@ -73,6 +73,68 @@ def read_state():
     return result
 
 
+def preserve_student_names(current_state, incoming_state):
+    """Keep known names when an older/offline client posts a name-less snapshot."""
+    if not isinstance(current_state, dict) or not isinstance(incoming_state, dict):
+        return
+    current_classes = current_state.get("classes", {})
+    incoming_classes = incoming_state.get("classes", {})
+    if not isinstance(current_classes, dict) or not isinstance(incoming_classes, dict):
+        return
+
+    names_by_id = {}
+    names_by_class_number = {}
+    logs_by_id = {}
+    for class_key, current_class in current_classes.items():
+        if not isinstance(current_class, dict):
+            continue
+        for student in current_class.get("students", []):
+            if not isinstance(student, dict) or not student.get("name"):
+                continue
+            name = student["name"]
+            student_id = student.get("id")
+            number = str(student.get("number", "")).lstrip("0") or "0"
+            if student_id:
+                names_by_id[student_id] = name
+            names_by_class_number[(class_key, number)] = name
+        for log in current_class.get("logs", []):
+            if isinstance(log, dict) and log.get("id") and log.get("studentName"):
+                logs_by_id[log["id"]] = log["studentName"]
+
+    for class_key, incoming_class in incoming_classes.items():
+        if not isinstance(incoming_class, dict):
+            continue
+        for student in incoming_class.get("students", []):
+            if not isinstance(student, dict):
+                continue
+            number = str(student.get("number", "")).lstrip("0") or "0"
+            if not student.get("name"):
+                student["name"] = names_by_id.get(student.get("id")) or names_by_class_number.get((class_key, number), "")
+        for log in incoming_class.get("logs", []):
+            if not isinstance(log, dict) or log.get("studentName"):
+                continue
+            log["studentName"] = logs_by_id.get(log.get("id")) or names_by_id.get(log.get("studentId"), "")
+
+    current_exams = current_state.get("examLeaderboardImports", [])
+    current_exam_names = {}
+    for exam in current_exams if isinstance(current_exams, list) else []:
+        for score in exam.get("scores", []) if isinstance(exam, dict) else []:
+            if not isinstance(score, dict) or not score.get("name"):
+                continue
+            class_key = str(score.get("classKey", ""))
+            number = str(score.get("normalizedNumber", score.get("studentNumber", ""))).lstrip("0") or "0"
+            current_exam_names[(class_key, number)] = score["name"]
+    for exam in incoming_state.get("examLeaderboardImports", []) if isinstance(incoming_state.get("examLeaderboardImports"), list) else []:
+        for score in exam.get("scores", []) if isinstance(exam, dict) else []:
+            if not isinstance(score, dict) or score.get("name"):
+                continue
+            class_key = str(score.get("classKey", ""))
+            number = str(score.get("normalizedNumber", score.get("studentNumber", ""))).lstrip("0") or "0"
+            name = current_exam_names.get((class_key, number))
+            if name:
+                score["name"] = name
+
+
 def send_json(handler, status, value):
     body = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     handler.send_response(status)
@@ -389,12 +451,15 @@ class AppHandler(BaseHTTPRequestHandler):
                     })
                     return
 
+                incoming_app_state = body.get("appState")
+                if isinstance(incoming_app_state, dict):
+                    preserve_student_names(current.get("appState"), incoming_app_state)
                 updated = {
                     "schemaVersion": 1,
                     "initialized": True,
                     "revision": current["revision"] + 1,
                     "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "appState": body.get("appState"),
+                    "appState": incoming_app_state,
                     "homeworkData": body.get("homeworkData"),
                 }
                 DATA_FILE.parent.mkdir(parents=True, exist_ok=True)

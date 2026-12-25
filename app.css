@@ -176,6 +176,45 @@ input, textarea, select {
 .homework-table tbody tr:hover td.homework-fixed-3 {
     background-color: #f8fafc;
 }
+.homework-table tbody td.homework-name-cell {
+    padding: 0;
+}
+.homework-name-check {
+    align-items: center;
+    border: 0;
+    cursor: pointer;
+    display: flex;
+    font: inherit;
+    height: 43px;
+    justify-content: center;
+    line-height: 1.2;
+    min-width: 0;
+    padding: 0 8px;
+    touch-action: manipulation;
+    transition: filter 120ms ease, background-color 120ms ease;
+    width: 100%;
+}
+.homework-name-check-unchecked {
+    background-color: #e2e8f0;
+    color: #1e293b;
+}
+.homework-name-check-present {
+    background-color: #65a765;
+    color: #fff;
+}
+.homework-name-check-missing {
+    background-color: #dc4038;
+    color: #fff;
+}
+.homework-name-check:hover {
+    filter: brightness(0.94);
+}
+.homework-name-check:focus-visible {
+    outline: 3px solid #0f766e;
+    outline-offset: -3px;
+    position: relative;
+    z-index: 4;
+}
 .homework-table td {
     height: 44px;
     padding: 0;
